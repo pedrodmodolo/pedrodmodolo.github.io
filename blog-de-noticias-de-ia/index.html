@@ -38,24 +38,15 @@ audio{width:100%;display:block}
 .audio-fallback{margin:12px 0 0;font-size:14px}
 .audio-fallback a{color:#fff;font-weight:700;text-underline-offset:4px}
 .subscribe{margin-top:22px;border:2px solid var(--navy);background:var(--surface);border-radius:14px;padding:20px}
-.subscribe h2{margin:0;font-size:22px}
-.subscribe>p{margin:8px 0 0;font-size:15px;line-height:1.6;color:var(--dim)}
-.cta{display:inline-flex;align-items:center;justify-content:center;gap:10px;margin-top:16px;background:var(--cta);color:#fff;border:0;border-radius:999px;padding:14px 22px;font-size:16px;font-weight:700;font-family:inherit;cursor:pointer;min-height:52px;text-decoration:none;text-align:center}
+.cta{display:inline-flex;align-items:center;justify-content:center;background:var(--cta);color:#fff;border:0;border-radius:999px;padding:14px 22px;font-size:16px;font-weight:700;font-family:inherit;cursor:pointer;min-height:52px;text-decoration:none;text-align:center}
 .cta:hover{filter:brightness(1.07)}
-.cta svg{flex:none}
-.sub-panel{margin-top:18px;border-top:1px solid var(--border);padding-top:18px}
-.sub-panel .chips{margin-bottom:12px}
 .sub-form{display:flex;flex-direction:column;gap:10px}
 @media(min-width:640px){.sub-form{flex-direction:row}}
-.sub-form input{flex:1;border:1px solid var(--border);background:var(--bg);color:var(--text);border-radius:10px;padding:12px 14px;font-size:16px;font-family:inherit;min-height:52px}
-.sub-form button{background:#16294d;color:#fff;border:0;border-radius:999px;padding:12px 22px;font-size:15px;font-weight:700;font-family:inherit;cursor:pointer;min-height:52px}
-@media(prefers-color-scheme:dark){.sub-form button{background:#2c4d87}}
-.sub-error{margin:10px 0 0;font-size:14px;font-weight:600;color:var(--accent)}
-.sub-result{margin-top:14px}
-.sub-result p{margin:0 0 10px;font-size:14px;line-height:1.6;color:var(--dim)}
-.sub-result textarea{width:100%;border:1px solid var(--border);background:var(--bg);color:var(--text);border-radius:10px;padding:12px 14px;font-size:15px;line-height:1.55;font-family:inherit;resize:vertical}
-.copy-btn{margin-top:10px;border:1px solid var(--text);background:transparent;color:var(--text);border-radius:999px;padding:10px 18px;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer;min-height:44px}
-.sub-status{margin:10px 0 0;font-size:14px;font-weight:600;color:var(--navy-soft)}
+.sub-form input{flex:1;min-width:0;border:1px solid var(--border);background:var(--bg);color:var(--text);border-radius:10px;padding:12px 14px;font-size:16px;font-family:inherit;min-height:52px}
+.sub-form .cta{flex:none}
+.sub-error{margin:12px 0 0;font-size:14px;font-weight:600;color:var(--accent)}
+.sub-confirmation{margin:14px 0 0;font-size:15px;line-height:1.6;color:var(--dim)}
+.sub-confirmation strong{color:var(--text)}
 .subscribe-repeat{margin-top:36px;text-align:center}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .themes{margin-top:30px}
@@ -119,31 +110,14 @@ footer .others .desc{font-size:13px;font-weight:400;color:var(--dim)}
     <p class="audio-fallback">O player não tocou? <a href="#ouca-o-resumo">Ouça o áudio direto aqui</a>.</p>
   </section>
 
-  <section class="subscribe" id="receber-todos-os-dias" aria-label="Receber todos os dias">
-    <h2 class="serif">Receber todos os dias</h2>
-    <p>As notícias rápidas de IA, toda manhã, do jeito que você preferir: newsletter por e-mail ou os links do dia no WhatsApp.</p>
-    <button type="button" class="cta" id="subscribe-toggle" aria-expanded="false" aria-controls="subscribe-panel">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
-      Quero receber dicas de IA todos os dias
-    </button>
-    <div class="sub-panel" id="subscribe-panel" hidden>
-      <div class="chips" role="group" aria-label="Canal de assinatura">
-        <button type="button" class="chip sub-chip" data-channel="email" aria-pressed="true">Newsletter por e-mail</button>
-        <button type="button" class="chip sub-chip" data-channel="whatsapp" aria-pressed="false">Links diários no WhatsApp</button>
-      </div>
-      <form class="sub-form" id="subscribe-form" novalidate>
-        <label class="sr-only" for="subscribe-contact" id="subscribe-label">Seu e-mail</label>
-        <input id="subscribe-contact" type="email" inputmode="email" autocomplete="email" placeholder="Seu e-mail">
-        <button type="submit">Quero receber</button>
-      </form>
-      <p class="sub-error" id="subscribe-error" role="alert" hidden></p>
-      <div class="sub-result" id="subscribe-result" hidden>
-        <p>Sua mensagem de inscrição está pronta. Copie e envie para <strong>Pedro Modolo</strong> pelo canal escolhido para concluir — o envio diário começa assim que o canal estiver ligado.</p>
-        <textarea id="subscribe-message" rows="3" readonly aria-label="Mensagem de inscrição pronta para copiar"></textarea>
-        <button type="button" class="copy-btn" id="subscribe-copy">Copiar mensagem</button>
-        <p class="sub-status" id="subscribe-status" role="status" hidden></p>
-      </div>
-    </div>
+  <section class="subscribe" id="assinatura" aria-label="Assinatura por e-mail">
+    <form class="sub-form" id="subscribe-form" novalidate>
+      <label class="sr-only" for="subscribe-email">Seu e-mail</label>
+      <input id="subscribe-email" type="email" inputmode="email" autocomplete="email" placeholder="Seu e-mail">
+      <button type="submit" class="cta">Quero receber diariamente</button>
+    </form>
+    <p class="sub-error" id="subscribe-error" role="alert" hidden></p>
+    <p class="sub-confirmation" id="subscribe-confirmation" role="status" hidden></p>
   </section>
 
   <section class="themes" aria-label="Temas do blog">
@@ -215,7 +189,7 @@ footer .others .desc{font-size:13px;font-weight:400;color:var(--dim)}
   </section>
 
   <div class="subscribe-repeat">
-    <a class="cta js-open-subscribe" href="#receber-todos-os-dias">Quero receber dicas de IA todos os dias</a>
+    <a class="cta js-focus-subscribe" href="#assinatura">Quero receber diariamente</a>
   </div>
 
   <footer>
@@ -262,86 +236,33 @@ footer .others .desc{font-size:13px;font-weight:400;color:var(--dim)}
   });
   search.addEventListener('input',apply);
 
-  // Assinatura diária: monta a mensagem de inscrição para copiar e enviar.
-  var toggle=document.getElementById('subscribe-toggle');
-  var panel=document.getElementById('subscribe-panel');
-  var subChips=document.querySelectorAll('.sub-chip');
+  // Assinatura diária: só e-mail e botão. O envio ainda está em preparação.
   var form=document.getElementById('subscribe-form');
-  var contact=document.getElementById('subscribe-contact');
-  var label=document.getElementById('subscribe-label');
+  var email=document.getElementById('subscribe-email');
   var error=document.getElementById('subscribe-error');
-  var result=document.getElementById('subscribe-result');
-  var message=document.getElementById('subscribe-message');
-  var copyBtn=document.getElementById('subscribe-copy');
-  var status=document.getElementById('subscribe-status');
-  var channel='email';
-  function openPanel(){
-    panel.hidden=false;
-    toggle.setAttribute('aria-expanded','true');
-  }
-  toggle.addEventListener('click',function(){
-    if(panel.hidden){openPanel();contact.focus();}
-    else{panel.hidden=true;toggle.setAttribute('aria-expanded','false');}
-  });
-  document.querySelectorAll('.js-open-subscribe').forEach(function(link){
-    link.addEventListener('click',function(){openPanel();});
-  });
-  subChips.forEach(function(chip){
-    chip.addEventListener('click',function(){
-      channel=chip.getAttribute('data-channel');
-      subChips.forEach(function(c){c.setAttribute('aria-pressed',c===chip?'true':'false')});
-      error.hidden=true;
-      result.hidden=true;
-      if(channel==='email'){
-        contact.type='email';contact.inputMode='email';contact.autocomplete='email';
-        contact.placeholder='Seu e-mail';label.textContent='Seu e-mail';
-      }else{
-        contact.type='tel';contact.inputMode='tel';contact.autocomplete='tel';
-        contact.placeholder='Seu WhatsApp com DDD';label.textContent='Seu WhatsApp com DDD';
-      }
-      contact.focus();
+  var confirmation=document.getElementById('subscribe-confirmation');
+  document.querySelectorAll('.js-focus-subscribe').forEach(function(link){
+    link.addEventListener('click',function(){
+      window.setTimeout(function(){email.focus({preventScroll:true});},350);
     });
   });
   form.addEventListener('submit',function(e){
     e.preventDefault();
-    var value=contact.value.trim();
-    var valid=channel==='email'
-      ? /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
-      : value.replace(/\D/g,'').length>=10;
-    if(!valid){
-      error.textContent=channel==='email'
-        ? 'Informe um e-mail válido para assinar.'
-        : 'Informe seu WhatsApp com DDD para assinar.';
+    var value=email.value.trim();
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)){
+      error.textContent='Informe um e-mail válido.';
       error.hidden=false;
-      result.hidden=true;
-      contact.focus();
+      confirmation.hidden=true;
+      email.focus();
       return;
     }
     error.hidden=true;
-    status.hidden=true;
-    message.value=channel==='email'
-      ? 'Olá, Pedro Modolo! Quero receber dicas de IA todos os dias: assinar a newsletter do Blog de notícias de IA pelo e-mail '+value+'.'
-      : 'Olá, Pedro Modolo! Quero receber dicas de IA todos os dias: receber os links do Blog de notícias de IA no WhatsApp '+value+'.';
-    result.hidden=false;
-    message.focus();
-    message.select();
-  });
-  copyBtn.addEventListener('click',function(){
-    function done(){
-      status.textContent='Mensagem copiada. Agora é só enviar para concluir sua inscrição.';
-      status.hidden=false;
-    }
-    if(navigator.clipboard&&navigator.clipboard.writeText){
-      navigator.clipboard.writeText(message.value).then(done,function(){
-        message.focus();message.select();
-        status.textContent='Selecione o texto acima e copie para enviar.';
-        status.hidden=false;
-      });
-    }else{
-      message.focus();message.select();
-      status.textContent='Selecione o texto acima e copie para enviar.';
-      status.hidden=false;
-    }
+    confirmation.textContent='';
+    var strong=document.createElement('strong');
+    strong.textContent='Pronto! Você informou: '+value+'. ';
+    confirmation.appendChild(strong);
+    confirmation.appendChild(document.createTextNode('O envio diário ainda está em preparação e ainda não está ativo, então por enquanto nenhum e-mail automático será enviado.'));
+    confirmation.hidden=false;
   });
 })();
 </script>
