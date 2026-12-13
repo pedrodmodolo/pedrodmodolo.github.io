@@ -20,13 +20,13 @@ h1{font-size:clamp(1.9rem,5vw,3rem);line-height:1.12;margin:.35rem 0 .5rem}
 .date{font-family:system-ui,sans-serif;color:var(--muted);font-size:.9rem}
 .hero{width:100%;border-radius:var(--radius);display:block;margin:18px 0;aspect-ratio:21/9;object-fit:cover}
 .cta{display:block;width:100%;text-align:center;background:var(--accent);color:var(--accent-ink);border:0;border-radius:999px;padding:16px 20px;font-family:system-ui,sans-serif;font-weight:800;font-size:1.05rem;cursor:pointer;text-decoration:none}
-.subscribe{display:flex;gap:10px;flex-wrap:wrap}
-.subscribe input{flex:1 1 240px;padding:14px 18px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);font-family:system-ui,sans-serif;font-size:1rem;min-height:52px}
-.subscribe .cta{width:auto;flex:0 1 auto;padding:14px 26px}
+.subscribe{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.subscribe input{flex:1 1 240px;height:52px;min-height:52px;max-height:52px;padding:0 18px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);font-family:system-ui,sans-serif;font-size:1rem;line-height:1.2}
+.subscribe .cta{width:auto;flex:0 1 auto;padding:14px 26px;min-height:52px}
 .subscribe-msg{display:none;flex:1 1 100%;background:var(--chip);border-radius:12px;padding:14px 16px;margin:2px 0 0;font-family:system-ui,sans-serif;font-size:.95rem}
 .subscribe-msg.open{display:block}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-@media(max-width:560px){.subscribe{flex-direction:column}.subscribe .cta{width:100%}}
+@media(max-width:560px){.subscribe{flex-direction:column;align-items:stretch}.subscribe input{flex:0 0 auto;width:100%;height:52px}.subscribe .cta{flex:0 0 auto;width:100%}}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin:18px 0}
 .card h2{margin:0 0 6px;font-size:1.35rem}
 .audio-row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
