@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <meta name="robots" content="noindex, nofollow" />
-    <meta name="description" content="Administrador do Cantinho Gamer — edição das notícias do blog." />
+    <meta name="description" content="Administrador — Cantinho Gamer." />
     <link rel="icon" href="data:," />
     <title>Administrador — Cantinho Gamer</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -196,7 +196,6 @@
       footer { margin: 40px 0 0; border-top: 1px solid var(--line); }
       footer .wrap { padding-top: 22px; padding-bottom: 30px; }
       footer .author { font-weight: 700; margin: 0; }
-      footer .discord { font-family: "IBM Plex Mono", monospace; color: var(--muted); margin: 4px 0 0; }
     </style>
   </head>
   <body>
@@ -206,8 +205,8 @@
           <span class="name">Cantinho Gamer<span class="dot">.</span></span>
           <span class="tag">Administrador</span>
         </div>
-        <h1>Editar as notícias do blog</h1>
-        <p>Área restrita do autor. As edições salvas aqui vão para o banco do blog e aparecem na página pública na sincronização da manhã seguinte. <a href="../">← Voltar ao Cantinho Gamer</a></p>
+        <h1>Editar o conteúdo do blog</h1>
+        <p>Área restrita do autor. As edições salvas aqui vão para o banco do blog e aparecem na página pública na sincronização da manhã seguinte. <a href="../">← Voltar ao blog</a></p>
       </div>
     </header>
 
@@ -217,7 +216,7 @@
       <!-- Primeiro acesso: criar a senha -->
       <section class="card auth-card" id="setup-view" hidden aria-labelledby="setup-title">
         <h2 id="setup-title">Criar senha do administrador</h2>
-        <p>É o primeiro acesso: escolha a senha que você vai usar para editar o Cantinho Gamer. Ela fica guardada só no servidor do blog, nunca nesta página.</p>
+        <p>É o primeiro acesso: escolha a senha que você vai usar para editar os blogs. Ela fica guardada só no servidor do blog, nunca nesta página.</p>
         <div class="alert error" id="setup-error" role="alert" hidden></div>
         <form id="setup-form" novalidate>
           <label for="setup-username">Usuário</label>
@@ -270,7 +269,6 @@
     <footer>
       <div class="wrap">
         <p class="author">Blog criado por Pedro Modolo.</p>
-        <p class="discord">Discord: pedromodolo</p>
       </div>
     </footer>
 
@@ -279,7 +277,9 @@
         "use strict";
 
         var API = "https://br-proud-violet-aq0jmf4k-blogsadmin.compute.c-8.us-east-1.aws.neon.tech";
-        var TOKEN_KEY = "cantinho-gamer-admin-token";
+        var BLOG_ID = "cantinho-gamer";
+        var BLOG_NAME = "Cantinho Gamer";
+        var TOKEN_KEY = BLOG_ID + "-admin-token";
 
         var loadingEl = document.getElementById("loading");
         var setupView = document.getElementById("setup-view");
@@ -387,7 +387,10 @@
         }
 
         /* ---------- estado / alterações ---------- */
-        var EDITION_FIELDS = ["headline", "image_url", "audio_script"];
+        var EDITION_EXTRA_FIELDS = [];
+        var EDITION_FIELDS = ["headline", "image_url", "audio_script"].concat(
+          EDITION_EXTRA_FIELDS.map(function (f) { return f.name; })
+        );
         var NOTE_FIELDS = ["theme", "title", "summary", "why", "image_url", "source_name", "source_url"];
 
         function snapshot() {
@@ -548,7 +551,7 @@
         /* ---------- caixa da edição ---------- */
         function editionBox(ed) {
           var box = boxShell("Edição de " + fmtDate(ed.date), "ed", ed, function () {
-            return api("/editions/" + encodeURIComponent(ed.id), {
+            return api("/editions/" + encodeURIComponent(ed.id) + "?blog_id=" + encodeURIComponent(BLOG_ID), {
               method: "PUT", auth: true, body: pick(ed, EDITION_FIELDS)
             }).then(function () {
               originals["ed:" + ed.id] = pick(ed, EDITION_FIELDS);
@@ -592,6 +595,11 @@
           fieldsCol.appendChild(field("Manchete da edição", headlineInput));
           fieldsCol.appendChild(field("Imagem da edição (endereço/URL)", imageInput, "Cole o endereço da imagem; a prévia mostra como ela fica."));
           fieldsCol.appendChild(field("Roteiro do áudio", scriptInput, "Texto que é lido no resumo em áudio desta edição."));
+          EDITION_EXTRA_FIELDS.forEach(function (extra) {
+            var input = textArea(ed[extra.name]);
+            bind(input, ed, extra.name, null, box.refresh);
+            fieldsCol.appendChild(field(extra.label, input, extra.hint || ""));
+          });
 
           split.appendChild(previewCol);
           split.appendChild(fieldsCol);
@@ -605,7 +613,7 @@
         function noteBox(note, index) {
           var num = ("0" + (index + 1)).slice(-2);
           var box = boxShell("Notícia " + num, "note", note, function () {
-            return api("/notes/" + encodeURIComponent(note.id), {
+            return api("/notes/" + encodeURIComponent(note.id) + "?blog_id=" + encodeURIComponent(BLOG_ID), {
               method: "PUT", auth: true, body: pick(note, NOTE_FIELDS)
             }).then(function () {
               originals["note:" + note.id] = pick(note, NOTE_FIELDS);
@@ -736,7 +744,7 @@
         });
 
         function loadEditions() {
-          return api("/editions", { auth: true }).then(function (data) {
+          return api("/editions?blog_id=" + encodeURIComponent(BLOG_ID), { auth: true }).then(function (data) {
             var list = Array.isArray(data) ? data : (data.editions || []);
             editions = list.map(function (ed) {
               var copy = {};
@@ -779,7 +787,7 @@
           globalMsg.textContent = "Salvando…";
           api("/save-all", {
             method: "POST", auth: true,
-            body: { editions: changedEditions, notes: changedNotes }
+            body: { blog_id: BLOG_ID, editions: changedEditions, notes: changedNotes }
           }).then(function () {
             snapshot();
             globalMsg.className = "save-msg ok";
