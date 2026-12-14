@@ -126,7 +126,6 @@
         display: grid; place-items: center;
       }
       .play-btn:focus-visible, .chip:focus-visible,
-      .submit-btn:focus-visible, summary:focus-visible, a:focus-visible {
         outline: 3px solid var(--cyan); outline-offset: 2px;
       }
       .audio-meta { min-width: 0; flex: 1; }
@@ -211,38 +210,15 @@
       }
       .empty.show { display: block; }
 
-      /* Subscribe */
-      .subscribe {
-        margin: 34px 0 8px; background: var(--hero-bg); color: var(--hero-ink);
-        border-radius: 18px; padding: 26px 22px;
-        border-bottom: 4px solid var(--cyan);
-      }
-      .subscribe h2 {
-        font-family: "Chakra Petch", sans-serif; font-size: 1.45rem;
-        margin: 0 0 16px; line-height: 1.25;
-      }
-      .sub-form { display: flex; flex-direction: column; gap: 12px; }
-      @media (min-width: 560px) { .sub-form { flex-direction: row; } }
-      .sub-form input[type="email"] {
         flex: 1 1 auto; min-width: 0; width: 100%;
         padding: 13px 16px; font: inherit; font-size: 1rem;
         border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.25);
         background: rgba(255, 255, 255, 0.08); color: var(--hero-ink);
       }
-      .sub-form input::placeholder { color: var(--hero-muted); }
-      .submit-btn {
         flex: 0 0 auto; font: inherit; font-weight: 700; font-size: 1.02rem;
         background: var(--lime); color: #16200a; border: none;
         border-radius: 12px; padding: 13px 22px; cursor: pointer; width: 100%;
       }
-      @media (min-width: 560px) { .submit-btn { width: auto; } }
-      .sub-note { margin: 14px 0 0; color: var(--hero-muted); font-size: 0.94rem; }
-      .sub-feedback {
-        display: none; margin: 16px 0 0; padding: 14px 16px;
-        border-radius: 12px; background: rgba(184, 230, 46, 0.14);
-        border: 1px solid rgba(184, 230, 46, 0.45); font-size: 0.96rem;
-      }
-      .sub-feedback.show { display: block; }
 
       /* Footer */
       footer { margin: 40px 0 0; border-top: 1px solid var(--line); }
@@ -556,16 +532,7 @@
         </details>
       </section>
 
-      <section class="subscribe" aria-label="Assinatura do Cantinho Gamer">
-        <h2>Receba o Cantinho Gamer por e-mail</h2>
-        <form class="sub-form" id="sub-form" novalidate>
-          <input type="email" id="contact" name="email" placeholder="Seu e-mail" autocomplete="email" inputmode="email" aria-label="Seu e-mail" />
-          <button class="submit-btn" type="submit">Quero receber diariamente</button>
-        </form>
-        <p class="sub-note">Em breve: um e-mail diário às 8h com os links dos cinco blogs de Pedro Modolo. A assinatura ainda está em preparação, então por enquanto nenhum e-mail será enviado e seu endereço não ficará salvo nesta página.</p>
-        <p class="sub-feedback" id="sub-feedback" role="status"></p>
-      </section>
-    </main>
+      </main>
 
     <footer>
       <div class="wrap">
@@ -696,24 +663,6 @@
             audio.pause();
           }
         });
-
-        /* ---------- Assinatura (serviço de envio ainda em preparação) ---------- */
-        var form = document.getElementById("sub-form");
-        var contact = document.getElementById("contact");
-        var feedback = document.getElementById("sub-feedback");
-
-        form.addEventListener("submit", function (e) {
-          e.preventDefault();
-          var value = contact.value.trim();
-          feedback.classList.add("show");
-          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
-            feedback.textContent = "Confira o e-mail digitado — parece faltar alguma parte (ex.: voce@exemplo.com).";
-            contact.focus();
-            return;
-          }
-          feedback.textContent = "Em breve: um e-mail diário às 8h com os links dos cinco blogs de Pedro Modolo. A assinatura ainda está em preparação, então por enquanto nenhum e-mail será enviado e seu endereço não ficará salvo nesta página.";
-        });
-
 
         /* ---------- Compartilhar por WhatsApp / Telegram ---------- */
         var shareBase = "https://pedrodmodolo.github.io/cantinho-gamer/";
