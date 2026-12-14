@@ -266,10 +266,60 @@
       }
       .other-blogs a:hover { border-color: var(--accent); }
       .colophon { color: var(--muted); font-size: 0.88rem; margin: 24px 0 0; }
+
+      /* Histórico */
+      .history { margin: 38px 0 8px; }
+      .history > h2 {
+        font-family: "Chakra Petch", sans-serif; font-size: 1.45rem;
+        margin: 0 0 6px; line-height: 1.25;
+      }
+      .history-intro { margin: 0 0 16px; color: var(--muted); font-size: 0.98rem; }
+      details.edition-block {
+        background: var(--surface); border: 1px solid var(--line);
+        border-radius: 16px; margin-bottom: 14px; overflow: hidden;
+      }
+      details.edition-block > summary {
+        cursor: pointer; list-style: none; padding: 16px 20px;
+        display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap;
+        min-height: 2.75rem;
+      }
+      details.edition-block > summary::-webkit-details-marker { display: none; }
+      .ed-date {
+        font-family: "IBM Plex Mono", monospace; font-size: 0.82rem; font-weight: 600;
+        color: var(--accent); text-transform: uppercase; letter-spacing: 0.06em;
+        flex: 0 0 auto;
+      }
+      .ed-headline {
+        font-family: "Chakra Petch", sans-serif; font-weight: 600;
+        font-size: 1.08rem; line-height: 1.3; flex: 1 1 240px;
+      }
+      .ed-tag {
+        font-family: "IBM Plex Mono", monospace; font-size: 0.74rem; font-weight: 600;
+        letter-spacing: 0.08em; text-transform: uppercase;
+        color: var(--accent); background: var(--accent-soft);
+        padding: 3px 10px; border-radius: 999px; flex: 0 0 auto;
+      }
+      .ed-chevron { color: var(--muted); flex: 0 0 auto; transition: transform 0.15s ease; }
+      details.edition-block[open] .ed-chevron { transform: rotate(180deg); }
+      .ed-body { padding: 2px 20px 20px; border-top: 1px dashed var(--line); }
+      .ed-body > p { color: var(--muted); margin: 14px 0 0; font-size: 0.98rem; }
+      .hist-notes { display: grid; gap: 0; margin: 6px 0 0; padding: 0; list-style: none; }
+      .hist-note { padding: 16px 0; border-bottom: 1px dashed var(--line); }
+      .hist-note:last-child { border-bottom: none; padding-bottom: 2px; }
+      .hist-note h3 {
+        font-family: "Chakra Petch", sans-serif; font-size: 1.12rem;
+        line-height: 1.3; margin: 0 0 6px; font-weight: 600;
+      }
+      .hist-note h3 a { color: var(--ink); text-decoration: none; }
+      .hist-note h3 a:hover { text-decoration: underline; text-underline-offset: 3px; }
+      .hist-note p { margin: 0 0 10px; color: var(--muted); font-size: 0.98rem; }
+      .hist-note .source { border-top: none; padding-top: 0; }
+      .admin-note { color: var(--muted); font-size: 0.88rem; margin: 22px 0 0; }
+      .admin-note strong { color: var(--ink); }
     </style>
   </head>
   <body>
-    <header class="masthead">
+    <header class="masthead" id="top">
       <div class="wrap">
         <div class="brand">
           <span class="name">Cantinho Gamer<span class="dot">.</span></span>
@@ -356,6 +406,71 @@
 
       <p class="empty" id="empty">Nenhuma nota encontrada com esse filtro. Tente outra palavra ou volte para “Todos”.</p>
 
+      <section class="history" aria-label="Histórico de edições">
+        <h2>Histórico</h2>
+        <p class="history-intro">As edições anteriores do Cantinho Gamer, por data. Toque numa data para abrir as notas daquele dia.</p>
+
+        <details class="edition-block">
+          <summary>
+            <span class="ed-date">Dom · 13/12/2026</span>
+            <span class="ed-headline">Fim de semana grátis no Steam e na Epic, com GTA&nbsp;VI premiado</span>
+            <span class="ed-tag">Edição atual</span>
+            <span class="ed-chevron" aria-hidden="true">▾</span>
+          </summary>
+          <div class="ed-body">
+            <p>Esta é a edição mais recente — ela está no topo desta página, com o resumo em áudio e as 5 notas do dia. <a href="#top">Voltar ao topo ↑</a></p>
+          </div>
+        </details>
+
+        <details class="edition-block" open>
+          <summary>
+            <span class="ed-date">Sáb · 12/12/2026</span>
+            <span class="ed-headline">Jogos grátis na Steam e na Epic marcam o fim de semana</span>
+            <span class="ed-chevron" aria-hidden="true">▾</span>
+          </summary>
+          <div class="ed-body">
+            <ol class="hist-notes">
+            <li class="hist-note">
+              <div class="note-head"><span class="num">01</span><span class="badge steam">Steam e PC</span></div>
+              <h3><a href="https://criticalhits.com.br/games/6-jogos-gratis-na-steam-para-jogar-ate-14-de-dezembro/" target="_blank" rel="noopener">Seis jogos grátis na Steam até 14 de dezembro</a></h3>
+              <p>Palworld, Wizard with a Gun, Abyssus, Real VR Fishing, Descenders Next e ARK: Survival Ascended grátis temporariamente; Palworld com 30% de desconto até 17/12.</p>
+              <div class="source"><span class="label">Fonte:</span><a href="https://criticalhits.com.br/games/6-jogos-gratis-na-steam-para-jogar-ate-14-de-dezembro/" target="_blank" rel="noopener">criticalhits.com.br ↗</a></div>
+            </li>
+            <li class="hist-note">
+              <div class="note-head"><span class="num">02</span><span class="badge steam">Steam e PC</span></div>
+              <h3><a href="https://gameplayscassi.com.br/videos/path-of-exile-2-e-liberado-de-graca-e-steam-recebe-grandes-ofertas-no-final-de-semana/137428/" target="_blank" rel="noopener">Path of Exile 2 fica grátis na Steam</a></h3>
+              <p>Saiu do acesso antecipado, totalmente gratuito, mais de 578 mil jogadores simultâneos, legendas em português; DLCs gratuitas de Dying Light.</p>
+              <div class="source"><span class="label">Fonte:</span><a href="https://gameplayscassi.com.br/videos/path-of-exile-2-e-liberado-de-graca-e-steam-recebe-grandes-ofertas-no-final-de-semana/137428/" target="_blank" rel="noopener">gameplayscassi.com.br ↗</a></div>
+            </li>
+            <li class="hist-note">
+              <div class="note-head"><span class="num">03</span><span class="badge gta">GTA 6</span></div>
+              <h3><a href="https://tekimobile.com/noticia/gta-6-atualizacao-missoes-corrigidas/" target="_blank" rel="noopener">GTA 6 recebe atualização que corrige três missões</a></h3>
+              <p>Atualização de 8/12/2026 corrige Fully Catered, Power Play e The Cartel Heist no PS5 e Xbox Series X|S.</p>
+              <div class="source"><span class="label">Fonte:</span><a href="https://tekimobile.com/noticia/gta-6-atualizacao-missoes-corrigidas/" target="_blank" rel="noopener">tekimobile.com ↗</a></div>
+            </li>
+            <li class="hist-note">
+              <div class="note-head"><span class="num">04</span><span class="badge epic">Epic Store grátis</span></div>
+              <h3><a href="https://www.tudocelular.com/jogos/noticias/n269262/epic-games-store-jogo-gratis-natal-10122026.html" target="_blank" rel="noopener">Epic Store tem sete jogos grátis para resgatar</a></h3>
+              <p>Skull and Bones Deluxe Edition até 17/12 às 13h de Brasília, Julai e Zi até 14/12 às 16h, além de Terrascape, Monument Valley, Castlevania Anniversary Collection e Lisa: The Definitive Edition.</p>
+              <div class="source"><span class="label">Fonte:</span><a href="https://www.tudocelular.com/jogos/noticias/n269262/epic-games-store-jogo-gratis-natal-10122026.html" target="_blank" rel="noopener">tudocelular.com ↗</a></div>
+            </li>
+            <li class="hist-note">
+              <div class="note-head"><span class="num">05</span><span class="badge launch">Lançamentos</span></div>
+              <h3><a href="https://www.gameblast.com.br/2026/12/lancamentos-ofertas-games-da-semana-7-11-dezembro.html" target="_blank" rel="noopener">Guns of Eschaton, Elements Destiny e Edenfall chegam ao PC</a></h3>
+              <p>Lançamentos de 7 a 11/12 com descontos de lançamento de 10% a 15% na Steam.</p>
+              <div class="source"><span class="label">Fonte:</span><a href="https://www.gameblast.com.br/2026/12/lancamentos-ofertas-games-da-semana-7-11-dezembro.html" target="_blank" rel="noopener">gameblast.com.br ↗</a></div>
+            </li>
+            <li class="hist-note">
+              <div class="note-head"><span class="num">06</span><span class="badge launch">Lançamentos</span></div>
+              <h3><a href="https://www.gamingroom.net/noticias-do-facinora-378/" target="_blank" rel="noopener">Golden Axe e Alex Kidd ganham versões grátis para PC</a></h3>
+              <p>Clássicos da Sega em versões aprimoradas e gratuitas para PC.</p>
+              <div class="source"><span class="label">Fonte:</span><a href="https://www.gamingroom.net/noticias-do-facinora-378/" target="_blank" rel="noopener">gamingroom.net ↗</a></div>
+            </li>
+            </ol>
+          </div>
+        </details>
+      </section>
+
       <section class="subscribe" aria-label="Assinatura do Cantinho Gamer">
         <h2>Receba o Cantinho Gamer por e-mail</h2>
         <form class="sub-form" id="sub-form" novalidate>
@@ -378,6 +493,7 @@
           <li><a href="https://pedrodmodolo.github.io/blog-de-noticias-de-tecnologia/">Blog de notícias de tecnologia</a></li>
           <li><a href="https://pedrodmodolo.github.io/reflexoes-cristas/">Reflexões Cristãs</a></li>
         </ul>
+        <p class="admin-note"><strong>Administrador:</strong> a área de edição do blog fica na versão interna do Cantinho Gamer, dentro do aplicativo Muse, com login e senha por lá. Esta página pública não tem formulário de login.</p>
         <p class="colophon">Cantinho Gamer — edição de 13 de dezembro de 2026. As notas resumem matérias das fontes indicadas; clique no título ou na fonte para ler o conteúdo completo.</p>
       </div>
     </footer>
