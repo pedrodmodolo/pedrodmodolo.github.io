@@ -1,0 +1,903 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="description" content="Administrador — Blog de notícias de tecnologia." />
+    <link rel="icon" href="data:," />
+    <title>Administrador — Blog de notícias de tecnologia</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #eef1f6; --surface: #ffffff; --surface-2: #e3e9f2;
+        --ink: #101623; --muted: #4c5a70; --line: #c9d3e2;
+        --accent: #0b6e4f; --accent-ink: #ffffff; --accent-soft: #d9f2e6;
+        --steam: #1b6ca8; --steam-soft: #dcecf8;
+        --launch: #8a4b00; --launch-soft: #fbe9cf;
+        --gta: #a4133c; --gta-soft: #fbdfe8;
+        --epic: #5b3ea8; --epic-soft: #e6def8;
+        --hero-bg: #101623; --hero-ink: #f2f6fc; --hero-muted: #a9bad2;
+        --lime: #b8e62e; --cyan: #37c8e8;
+        --warn: #8a4b00; --warn-soft: #fbe9cf;
+        --danger: #a4133c; --danger-soft: #fbdfe8;
+        --shadow: 0 10px 28px rgba(16, 22, 35, 0.10);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0b0f17; --surface: #141b28; --surface-2: #1b2536;
+          --ink: #edf2f9; --muted: #a3b2c7; --line: #2a364a;
+          --accent: #2fbf8f; --accent-ink: #06130d; --accent-soft: #123528;
+          --steam: #6db9ec; --steam-soft: #14304a;
+          --launch: #f2b35c; --launch-soft: #3d2c10;
+          --gta: #ff7d9c; --gta-soft: #431826;
+          --epic: #bda8f5; --epic-soft: #2c2148;
+          --hero-bg: #0e1522;
+          --warn: #f2b35c; --warn-soft: #3d2c10;
+          --danger: #ff7d9c; --danger-soft: #431826;
+          --shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0; background: var(--bg); color: var(--ink);
+        font-family: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
+        font-size: 16px; line-height: 1.55;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), 24px);
+      }
+      button, select, input { min-height: 2.75rem; font: inherit; }
+      a { color: var(--steam); }
+      .wrap { max-width: 1180px; margin: 0 auto; padding: 0 18px; }
+      [hidden] { display: none !important; }
+
+      .masthead { background: var(--hero-bg); color: var(--hero-ink); border-bottom: 4px solid var(--lime); }
+      .masthead .wrap { padding-top: 22px; padding-bottom: 24px; }
+      .brand { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; font-family: "Chakra Petch", sans-serif; }
+      .brand .name { font-size: 1.55rem; font-weight: 700; }
+      .brand .name .dot { color: var(--lime); }
+      .brand .tag { font-family: "IBM Plex Mono", monospace; font-size: 0.78rem; color: var(--hero-muted); text-transform: uppercase; letter-spacing: 0.14em; }
+      .masthead h1 { font-family: "Chakra Petch", sans-serif; font-size: clamp(1.5rem, 4.5vw, 2.1rem); margin: 14px 0 6px; line-height: 1.15; }
+      .masthead p { margin: 0; color: var(--hero-muted); max-width: 68ch; }
+      .masthead a { color: var(--cyan); }
+
+      .card {
+        background: var(--surface); border: 1px solid var(--line);
+        border-radius: 16px; box-shadow: var(--shadow); padding: 20px;
+      }
+      .auth-card { max-width: 480px; margin: 34px auto; }
+      .auth-card h2 { font-family: "Chakra Petch", sans-serif; margin: 0 0 8px; font-size: 1.4rem; }
+      .auth-card p { color: var(--muted); margin: 0 0 18px; }
+
+      label { display: block; font-weight: 600; font-size: 0.92rem; margin: 14px 0 5px; }
+      label:first-of-type { margin-top: 0; }
+      input[type="text"], input[type="password"], input[type="url"], select, textarea {
+        width: 100%; padding: 11px 13px; font: inherit; font-size: 1rem;
+        color: var(--ink); background: var(--surface);
+        border: 1px solid var(--line); border-radius: 12px;
+      }
+      textarea { min-height: 5.5rem; resize: vertical; line-height: 1.5; }
+      textarea.script { min-height: 9rem; }
+      input:focus-visible, select:focus-visible, textarea:focus-visible,
+      button:focus-visible, a:focus-visible, [contenteditable]:focus-visible {
+        outline: 3px solid var(--cyan); outline-offset: 2px;
+      }
+      .hint { color: var(--muted); font-size: 0.88rem; margin: 5px 0 0; }
+
+      .btn {
+        display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+        font-weight: 700; border-radius: 12px; padding: 11px 20px; cursor: pointer;
+        border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+        text-decoration: none;
+      }
+      .btn:hover { border-color: var(--accent); }
+      .btn.primary { background: var(--lime); color: #16200a; border-color: transparent; }
+      .btn.accent { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+      .btn[disabled] { opacity: 0.55; cursor: not-allowed; }
+      .btn.block { width: 100%; margin-top: 18px; }
+
+      .alert { border-radius: 12px; padding: 13px 16px; margin: 0 0 16px; font-size: 0.96rem; }
+      .alert.error { background: var(--danger-soft); color: var(--danger); border: 1px solid var(--danger); }
+      .alert.ok { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent); }
+      .alert.info { background: var(--steam-soft); color: var(--steam); border: 1px solid var(--steam); }
+
+      /* Barra do editor */
+      .toolbar {
+        position: sticky; top: 0; z-index: 40;
+        background: var(--surface); border-bottom: 1px solid var(--line);
+      }
+      .toolbar .wrap {
+        display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+        padding-top: 12px; padding-bottom: 12px;
+      }
+      .toolbar .spacer { flex: 1; }
+      .toolbar select { width: auto; min-width: 220px; max-width: 100%; }
+      .toolbar label { margin: 0; }
+
+      .badge {
+        font-family: "IBM Plex Mono", monospace; font-size: 0.74rem; font-weight: 600;
+        letter-spacing: 0.06em; text-transform: uppercase;
+        padding: 3px 10px; border-radius: 999px; white-space: nowrap;
+      }
+      .badge.dirty { color: var(--warn); background: var(--warn-soft); }
+      .badge.saved { color: var(--accent); background: var(--accent-soft); }
+      .badge.steam { color: var(--steam); background: var(--steam-soft); }
+      .badge.launch { color: var(--launch); background: var(--launch-soft); }
+      .badge.gta { color: var(--gta); background: var(--gta-soft); }
+      .badge.epic { color: var(--epic); background: var(--epic-soft); }
+      .badge.other { color: var(--accent); background: var(--accent-soft); }
+
+      .editor { margin-top: 24px; display: grid; gap: 20px; }
+      .box-head {
+        display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+        border-bottom: 1px dashed var(--line); padding-bottom: 12px; margin-bottom: 16px;
+      }
+      .box-head h2, .box-head h3 { font-family: "Chakra Petch", sans-serif; margin: 0; font-size: 1.2rem; flex: 1 1 auto; }
+      .box-foot {
+        display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+        border-top: 1px dashed var(--line); padding-top: 14px; margin-top: 16px;
+      }
+      .save-msg { font-size: 0.94rem; font-weight: 600; }
+      .save-msg.ok { color: var(--accent); }
+      .save-msg.error { color: var(--danger); }
+
+      .split { display: grid; gap: 20px; }
+      @media (min-width: 900px) {
+        .split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+        .preview-col { position: sticky; top: 92px; }
+      }
+      .col-title {
+        font-family: "IBM Plex Mono", monospace; font-size: 0.78rem; font-weight: 600;
+        text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted);
+        margin: 0 0 10px;
+      }
+
+      /* Prévia como no blog */
+      .preview-note {
+        background: var(--surface); border: 1px solid var(--line);
+        border-radius: 16px; padding: 20px;
+      }
+      .preview-note .note-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+      .preview-note .num { font-family: "IBM Plex Mono", monospace; font-size: 0.82rem; font-weight: 600; color: var(--muted); }
+      .preview-note h4 { font-family: "Chakra Petch", sans-serif; font-size: 1.32rem; line-height: 1.25; margin: 0 0 8px; font-weight: 600; }
+      .preview-note p { margin: 0 0 14px; color: var(--muted); }
+      .preview-note p strong { color: var(--ink); }
+      .preview-note .source {
+        display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+        font-size: 0.92rem; border-top: 1px dashed var(--line); padding-top: 12px;
+      }
+      .preview-note .source .label { color: var(--muted); }
+      .preview-note img, .edition-preview img {
+        width: 100%; max-height: 320px; object-fit: cover;
+        border-radius: 12px; border: 1px solid var(--line); margin-bottom: 14px; display: block;
+      }
+      .edition-preview {
+        background: var(--hero-bg); color: var(--hero-ink);
+        border-radius: 16px; padding: 22px; border-bottom: 4px solid var(--lime);
+      }
+      .edition-preview .edition-date {
+        font-family: "IBM Plex Mono", monospace; font-size: 0.82rem;
+        color: var(--cyan); letter-spacing: 0.06em; text-transform: uppercase; margin: 0;
+      }
+      .edition-preview h4 {
+        font-family: "Chakra Petch", sans-serif; font-size: clamp(1.5rem, 4vw, 2.2rem);
+        line-height: 1.14; margin: 8px 0 0; font-weight: 700;
+      }
+      [contenteditable] { border-radius: 6px; cursor: text; }
+      [contenteditable]:hover { box-shadow: 0 0 0 1px var(--line); }
+      .editable-hint { color: var(--muted); font-size: 0.86rem; margin: 10px 2px 0; }
+
+      .audio-box { margin-top: 16px; }
+      .audio-box audio { width: 100%; }
+      .loading { text-align: center; color: var(--muted); padding: 48px 16px; }
+      footer { margin: 40px 0 0; border-top: 1px solid var(--line); }
+      footer .wrap { padding-top: 22px; padding-bottom: 30px; }
+      footer .author { font-weight: 700; margin: 0; }
+      footer .discord { font-family: "IBM Plex Mono", monospace; color: var(--muted); margin: 4px 0 0; }
+    </style>
+  </head>
+  <body>
+    <header class="masthead">
+      <div class="wrap">
+        <div class="brand">
+          <span class="name">Blog de notícias de tecnologia<span class="dot">.</span></span>
+          <span class="tag">Administrador</span>
+        </div>
+        <h1>Editar o conteúdo do blog</h1>
+        <p>Área restrita do autor. As edições salvas aqui vão para o banco do blog e aparecem na página pública na sincronização da manhã seguinte. <a href="../">← Voltar ao blog</a></p>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <p class="loading" id="loading">Carregando…</p>
+
+      <!-- Primeiro acesso: criar a senha -->
+      <section class="card auth-card" id="setup-view" hidden aria-labelledby="setup-title">
+        <h2 id="setup-title">Criar senha do administrador</h2>
+        <p>É o primeiro acesso: escolha a senha que você vai usar para editar os blogs. Ela fica guardada só no servidor do blog, nunca nesta página.</p>
+        <div class="alert error" id="setup-error" role="alert" hidden></div>
+        <form id="setup-form" novalidate>
+          <label for="setup-username">Usuário</label>
+          <select id="setup-username" name="username" autocomplete="username">
+            <option value="admin">admin</option>
+            <option value="pedromodolo@gmail.com">pedromodolo@gmail.com</option>
+          </select>
+          <p class="hint">Os dois nomes entram na mesma conta; depois você pode usar qualquer um dos dois.</p>
+          <label for="setup-password">Senha (mínimo de 8 caracteres)</label>
+          <input type="password" id="setup-password" name="password" autocomplete="new-password" minlength="8" required />
+          <label for="setup-password2">Repita a senha</label>
+          <input type="password" id="setup-password2" name="password2" autocomplete="new-password" minlength="8" required />
+          <button class="btn primary block" type="submit" id="setup-submit">Criar senha e entrar</button>
+        </form>
+      </section>
+
+      <!-- Login -->
+      <section class="card auth-card" id="login-view" hidden aria-labelledby="login-title">
+        <h2 id="login-title">Entrar</h2>
+        <p>Use o usuário <strong>admin</strong> ou o seu e-mail, com a senha criada no primeiro acesso.</p>
+        <div class="alert error" id="login-error" role="alert" hidden></div>
+        <div class="alert info" id="login-info" role="status" hidden></div>
+        <form id="login-form" novalidate>
+          <label for="login-username">Usuário</label>
+          <input type="text" id="login-username" name="username" autocomplete="username" value="admin" required />
+          <label for="login-password">Senha</label>
+          <input type="password" id="login-password" name="password" autocomplete="current-password" required />
+          <button class="btn primary block" type="submit" id="login-submit">Entrar</button>
+        </form>
+      </section>
+
+      <!-- Editor -->
+      <section id="editor-view" hidden aria-label="Editor de edições">
+        <div class="toolbar">
+          <div class="wrap" style="padding-left:0;padding-right:0">
+            <label for="edition-select">Edição</label>
+            <select id="edition-select" aria-label="Escolher a edição pela data"></select>
+            <span class="badge dirty" id="global-dirty" hidden>Alterações não salvas</span>
+            <span class="save-msg ok" id="global-msg" role="status"></span>
+            <span class="spacer"></span>
+            <button class="btn accent" type="button" id="save-all">Salvar tudo</button>
+            <button class="btn" type="button" id="logout">Sair</button>
+          </div>
+        </div>
+        <div class="alert error" id="editor-error" role="alert" hidden style="margin-top:18px"></div>
+        <div class="editor" id="editor"></div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="wrap">
+        <p class="author">Blog criado por Pedro Modolo.</p>
+        <p class="discord">Discord: pedromodolo</p>
+      </div>
+    </footer>
+
+    <script>
+      (function () {
+        "use strict";
+
+        var API = "https://br-proud-violet-aq0jmf4k-blogsadmin.compute.c-8.us-east-1.aws.neon.tech";
+        var BLOG_ID = "tecnologia";
+        var BLOG_NAME = "Blog de notícias de tecnologia";
+        var TOKEN_KEY = BLOG_ID + "-admin-token";
+
+        var loadingEl = document.getElementById("loading");
+        var setupView = document.getElementById("setup-view");
+        var loginView = document.getElementById("login-view");
+        var editorView = document.getElementById("editor-view");
+        var editorEl = document.getElementById("editor");
+        var editionSelect = document.getElementById("edition-select");
+        var globalDirty = document.getElementById("global-dirty");
+        var globalMsg = document.getElementById("global-msg");
+        var editorError = document.getElementById("editor-error");
+
+        var editions = [];       // estado atual (editável)
+        var originals = {};      // id -> cópia salva, p/ detectar alterações
+        var currentEditionId = null;
+
+        /* ---------- utilidades ---------- */
+        function el(tag, className, text) {
+          var node = document.createElement(tag);
+          if (className) node.className = className;
+          if (text != null) node.textContent = text;
+          return node;
+        }
+        function str(v) { return v == null ? "" : String(v); }
+        function safeUrl(v) {
+          var s = str(v).trim();
+          return /^https?:\/\/[^\s"'<>]+$/i.test(s) ? s : "";
+        }
+        function fmtDate(iso) {
+          var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(str(iso));
+          if (!m) return str(iso);
+          var d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+          return d.toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric" });
+        }
+        function themeClass(theme) {
+          var t = str(theme).toLowerCase();
+          if (t.indexOf("steam") !== -1) return "steam";
+          if (t.indexOf("gta") !== -1) return "gta";
+          if (t.indexOf("epic") !== -1) return "epic";
+          if (t.indexOf("lan") !== -1) return "launch";
+          return "other";
+        }
+        function show(view) {
+          loadingEl.hidden = true;
+          setupView.hidden = view !== "setup";
+          loginView.hidden = view !== "login";
+          editorView.hidden = view !== "editor";
+        }
+        function showAlert(node, message) {
+          node.textContent = message || "";
+          node.hidden = !message;
+        }
+        function getToken() {
+          try { return sessionStorage.getItem(TOKEN_KEY) || ""; } catch (e) { return ""; }
+        }
+        function setToken(token) {
+          try {
+            if (token) sessionStorage.setItem(TOKEN_KEY, token);
+            else sessionStorage.removeItem(TOKEN_KEY);
+          } catch (e) { /* sessionStorage indisponível: segue sem guardar */ }
+        }
+
+        /* ---------- chamadas ao servidor ---------- */
+        function api(path, options) {
+          options = options || {};
+          var headers = { "Content-Type": "application/json" };
+          if (options.auth) headers["Authorization"] = "Bearer " + getToken();
+          return fetch(API + path, {
+            method: options.method || "GET",
+            headers: headers,
+            body: options.body ? JSON.stringify(options.body) : undefined
+          }).then(function (res) {
+            return res.text().then(function (text) {
+              var data = {};
+              try { data = text ? JSON.parse(text) : {}; } catch (e) { data = {}; }
+              if (!res.ok) {
+                var err = new Error(str(data.error) || ("Erro " + res.status));
+                err.status = res.status;
+                throw err;
+              }
+              return data;
+            });
+          }, function () {
+            var err = new Error("Não foi possível falar com o servidor do blog. Confira a conexão e tente de novo.");
+            err.status = 0;
+            throw err;
+          });
+        }
+        function friendlyError(err) {
+          if (err && err.status === 429) {
+            return "Muitas tentativas de login. Por segurança, o acesso ficou travado por 15 minutos. Aguarde e tente de novo.";
+          }
+          if (err && err.status === 401) return "Usuário ou senha incorretos.";
+          return (err && err.message) || "Algo deu errado. Tente de novo.";
+        }
+        function sessionExpired() {
+          setToken("");
+          editions = []; originals = {}; currentEditionId = null;
+          show("login");
+          showAlert(document.getElementById("login-info"), "Sua sessão expirou. Entre de novo para continuar editando.");
+          showAlert(document.getElementById("login-error"), "");
+        }
+        function handleAuthError(err) {
+          if (err && err.status === 401) { sessionExpired(); return true; }
+          return false;
+        }
+
+        /* ---------- estado / alterações ---------- */
+        var EDITION_EXTRA_FIELDS = [];
+        var EDITION_FIELDS = ["headline", "image_url", "audio_script"].concat(
+          EDITION_EXTRA_FIELDS.map(function (f) { return f.name; })
+        );
+        var NOTE_FIELDS = ["theme", "title", "summary", "why", "image_url", "source_name", "source_url"];
+
+        function snapshot() {
+          originals = {};
+          editions.forEach(function (ed) {
+            originals["ed:" + ed.id] = pick(ed, EDITION_FIELDS);
+            (ed.notes || []).forEach(function (note) {
+              originals["note:" + note.id] = pick(note, NOTE_FIELDS);
+            });
+          });
+        }
+        function pick(obj, fields) {
+          var out = {};
+          fields.forEach(function (f) { out[f] = str(obj[f]); });
+          return out;
+        }
+        function isDirty(kind, obj) {
+          var fields = kind === "ed" ? EDITION_FIELDS : NOTE_FIELDS;
+          var orig = originals[kind + ":" + obj.id] || {};
+          return fields.some(function (f) { return str(obj[f]) !== str(orig[f]); });
+        }
+        function dirtyCount() {
+          var n = 0;
+          editions.forEach(function (ed) {
+            if (isDirty("ed", ed)) n++;
+            (ed.notes || []).forEach(function (note) { if (isDirty("note", note)) n++; });
+          });
+          return n;
+        }
+        function refreshGlobalDirty() {
+          var n = dirtyCount();
+          globalDirty.hidden = n === 0;
+          globalDirty.textContent = n === 1 ? "1 caixa com alterações não salvas" : n + " caixas com alterações não salvas";
+          document.getElementById("save-all").disabled = n === 0;
+        }
+        window.addEventListener("beforeunload", function (event) {
+          if (dirtyCount() > 0) { event.preventDefault(); event.returnValue = ""; }
+        });
+
+        /* ---------- campos ---------- */
+        function field(labelText, input, hintText) {
+          var wrap = el("div");
+          var id = "f-" + Math.random().toString(36).slice(2, 9);
+          input.id = id;
+          var label = el("label", null, labelText);
+          label.htmlFor = id;
+          wrap.appendChild(label);
+          wrap.appendChild(input);
+          if (hintText) wrap.appendChild(el("p", "hint", hintText));
+          return wrap;
+        }
+        function textInput(value) {
+          var input = el("input");
+          input.type = "text";
+          input.value = str(value);
+          return input;
+        }
+        function urlInput(value) {
+          var input = el("input");
+          input.type = "url";
+          input.placeholder = "https://…";
+          input.value = str(value);
+          return input;
+        }
+        function textArea(value, className) {
+          var area = el("textarea", className || null);
+          area.value = str(value);
+          return area;
+        }
+        // Liga um campo ao objeto e à prévia (sem re-renderizar, p/ não perder o cursor).
+        function bind(input, obj, prop, previewNode, onChange) {
+          input.addEventListener("input", function () {
+            obj[prop] = input.value;
+            if (previewNode) previewNode.textContent = input.value;
+            if (onChange) onChange();
+          });
+        }
+        // Edição inline na prévia: clicar no texto e digitar atualiza o campo.
+        function makeEditable(node, obj, prop, input, onChange) {
+          node.contentEditable = "true";
+          node.spellcheck = true;
+          node.title = "Clique para editar aqui mesmo";
+          node.addEventListener("input", function () {
+            obj[prop] = node.textContent;
+            if (input) input.value = node.textContent;
+            if (onChange) onChange();
+          });
+          node.addEventListener("keydown", function (event) {
+            if (event.key === "Enter") { event.preventDefault(); node.blur(); }
+          });
+          node.addEventListener("paste", function (event) {
+            event.preventDefault();
+            var text = (event.clipboardData || window.clipboardData).getData("text");
+            document.execCommand("insertText", false, text);
+          });
+        }
+        function imagePreview(url) {
+          var img = el("img");
+          img.alt = "Prévia da imagem";
+          img.loading = "lazy";
+          var safe = safeUrl(url);
+          img.hidden = !safe;
+          if (safe) img.src = safe;
+          img.addEventListener("error", function () { img.hidden = true; });
+          return img;
+        }
+        function bindImage(input, obj, img, onChange) {
+          input.addEventListener("input", function () {
+            obj.image_url = input.value;
+            var safe = safeUrl(input.value);
+            img.hidden = !safe;
+            if (safe) img.src = safe;
+            if (onChange) onChange();
+          });
+        }
+
+        function boxShell(title, kind, obj, onSave) {
+          var card = el("section", "card");
+          var head = el("div", "box-head");
+          head.appendChild(el(kind === "ed" ? "h2" : "h3", null, title));
+          var dirtyBadge = el("span", "badge dirty", "Alterações não salvas");
+          dirtyBadge.hidden = true;
+          head.appendChild(dirtyBadge);
+          card.appendChild(head);
+
+          var foot = el("div", "box-foot");
+          var saveBtn = el("button", "btn accent", "Salvar esta caixa");
+          saveBtn.type = "button";
+          var msg = el("span", "save-msg");
+          msg.setAttribute("role", "status");
+          foot.appendChild(saveBtn);
+          foot.appendChild(msg);
+
+          function refresh() {
+            var dirty = isDirty(kind, obj);
+            dirtyBadge.hidden = !dirty;
+            saveBtn.disabled = !dirty;
+            refreshGlobalDirty();
+          }
+          saveBtn.addEventListener("click", function () {
+            saveBtn.disabled = true;
+            msg.className = "save-msg";
+            msg.textContent = "Salvando…";
+            onSave().then(function () {
+              msg.className = "save-msg ok";
+              msg.textContent = "✓ Salvo";
+              refresh();
+            }, function (err) {
+              if (handleAuthError(err)) return;
+              msg.className = "save-msg error";
+              msg.textContent = friendlyError(err);
+              refresh();
+            });
+          });
+          return { card: card, foot: foot, refresh: refresh, msg: msg };
+        }
+
+        /* ---------- caixa da edição ---------- */
+        function editionBox(ed) {
+          var box = boxShell("Edição de " + fmtDate(ed.date), "ed", ed, function () {
+            return api("/editions/" + encodeURIComponent(ed.id) + "?blog_id=" + encodeURIComponent(BLOG_ID), {
+              method: "PUT", auth: true, body: pick(ed, EDITION_FIELDS)
+            }).then(function () {
+              originals["ed:" + ed.id] = pick(ed, EDITION_FIELDS);
+            });
+          });
+
+          var split = el("div", "split");
+          var previewCol = el("div", "preview-col");
+          previewCol.appendChild(el("p", "col-title", "Prévia — como aparece no blog"));
+          var preview = el("div", "edition-preview");
+          var img = imagePreview(ed.image_url);
+          var dateLine = el("p", "edition-date", "Edição de " + fmtDate(ed.date));
+          var headlinePreview = el("h4", null, str(ed.headline));
+          preview.appendChild(img);
+          preview.appendChild(dateLine);
+          preview.appendChild(headlinePreview);
+          previewCol.appendChild(preview);
+          previewCol.appendChild(el("p", "editable-hint", "Dica: clique na manchete da prévia para editar ali mesmo."));
+          if (safeUrl(ed.audio_url)) {
+            var audioBox = el("div", "audio-box");
+            audioBox.appendChild(el("p", "col-title", "Áudio desta edição (só leitura)"));
+            var audio = el("audio");
+            audio.controls = true;
+            audio.preload = "metadata";
+            audio.src = safeUrl(ed.audio_url);
+            audioBox.appendChild(audio);
+            previewCol.appendChild(audioBox);
+          } else {
+            previewCol.appendChild(el("p", "hint", "Esta edição ainda não tem áudio gravado."));
+          }
+
+          var fieldsCol = el("div");
+          fieldsCol.appendChild(el("p", "col-title", "Campos da edição"));
+          var headlineInput = textInput(ed.headline);
+          var imageInput = urlInput(ed.image_url);
+          var scriptInput = textArea(ed.audio_script, "script");
+          bind(headlineInput, ed, "headline", headlinePreview, box.refresh);
+          makeEditable(headlinePreview, ed, "headline", headlineInput, box.refresh);
+          bindImage(imageInput, ed, img, box.refresh);
+          bind(scriptInput, ed, "audio_script", null, box.refresh);
+          fieldsCol.appendChild(field("Manchete da edição", headlineInput));
+          fieldsCol.appendChild(field("Imagem da edição (endereço/URL)", imageInput, "Cole o endereço da imagem; a prévia mostra como ela fica."));
+          fieldsCol.appendChild(field("Roteiro do áudio", scriptInput, "Texto que é lido no resumo em áudio desta edição."));
+          EDITION_EXTRA_FIELDS.forEach(function (extra) {
+            var input = textArea(ed[extra.name]);
+            bind(input, ed, extra.name, null, box.refresh);
+            fieldsCol.appendChild(field(extra.label, input, extra.hint || ""));
+          });
+
+          split.appendChild(previewCol);
+          split.appendChild(fieldsCol);
+          box.card.appendChild(split);
+          box.card.appendChild(box.foot);
+          box.refresh();
+          return box.card;
+        }
+
+        /* ---------- caixa de notícia ---------- */
+        function noteBox(note, index) {
+          var num = ("0" + (index + 1)).slice(-2);
+          var box = boxShell("Notícia " + num, "note", note, function () {
+            return api("/notes/" + encodeURIComponent(note.id) + "?blog_id=" + encodeURIComponent(BLOG_ID), {
+              method: "PUT", auth: true, body: pick(note, NOTE_FIELDS)
+            }).then(function () {
+              originals["note:" + note.id] = pick(note, NOTE_FIELDS);
+            });
+          });
+
+          var split = el("div", "split");
+          var previewCol = el("div", "preview-col");
+          previewCol.appendChild(el("p", "col-title", "Prévia — como aparece no blog"));
+          var preview = el("article", "preview-note");
+          var img = imagePreview(note.image_url);
+          var head = el("div", "note-head");
+          head.appendChild(el("span", "num", num));
+          var themeBadge = el("span", "badge " + themeClass(note.theme), str(note.theme) || "Tema");
+          head.appendChild(themeBadge);
+          var titlePreview = el("h4", null, str(note.title));
+          var summaryPreview = el("p", null, str(note.summary));
+          var whyPreview = el("p");
+          var whyLabel = el("strong", null, "Por que importa: ");
+          var whyText = el("span", null, str(note.why));
+          whyPreview.appendChild(whyLabel);
+          whyPreview.appendChild(whyText);
+          whyPreview.hidden = !str(note.why).trim();
+          var sourceLine = el("div", "source");
+          sourceLine.appendChild(el("span", "label", "Fonte:"));
+          var sourceLink = el("a", null, str(note.source_name) || str(note.source_url));
+          sourceLink.target = "_blank";
+          sourceLink.rel = "noopener";
+          if (safeUrl(note.source_url)) sourceLink.href = safeUrl(note.source_url);
+          sourceLine.appendChild(sourceLink);
+          preview.appendChild(img);
+          preview.appendChild(head);
+          preview.appendChild(titlePreview);
+          preview.appendChild(summaryPreview);
+          preview.appendChild(whyPreview);
+          preview.appendChild(sourceLine);
+          previewCol.appendChild(preview);
+          previewCol.appendChild(el("p", "editable-hint", "Dica: clique no título, no resumo ou no “por que importa” da prévia para editar ali mesmo."));
+
+          var fieldsCol = el("div");
+          fieldsCol.appendChild(el("p", "col-title", "Campos da notícia"));
+          var themeInput = textInput(note.theme);
+          var titleInput = textInput(note.title);
+          var summaryInput = textArea(note.summary);
+          var whyInput = textArea(note.why);
+          var imageInput = urlInput(note.image_url);
+          var sourceNameInput = textInput(note.source_name);
+          var sourceUrlInput = urlInput(note.source_url);
+
+          themeInput.addEventListener("input", function () {
+            note.theme = themeInput.value;
+            themeBadge.textContent = themeInput.value || "Tema";
+            themeBadge.className = "badge " + themeClass(themeInput.value);
+            box.refresh();
+          });
+          bind(titleInput, note, "title", titlePreview, box.refresh);
+          makeEditable(titlePreview, note, "title", titleInput, box.refresh);
+          bind(summaryInput, note, "summary", summaryPreview, box.refresh);
+          makeEditable(summaryPreview, note, "summary", summaryInput, box.refresh);
+          whyInput.addEventListener("input", function () {
+            note.why = whyInput.value;
+            whyText.textContent = whyInput.value;
+            whyPreview.hidden = !whyInput.value.trim();
+            box.refresh();
+          });
+          makeEditable(whyText, note, "why", whyInput, function () {
+            whyPreview.hidden = !str(note.why).trim();
+            box.refresh();
+          });
+          bindImage(imageInput, note, img, box.refresh);
+          sourceNameInput.addEventListener("input", function () {
+            note.source_name = sourceNameInput.value;
+            sourceLink.textContent = sourceNameInput.value || str(note.source_url);
+            box.refresh();
+          });
+          sourceUrlInput.addEventListener("input", function () {
+            note.source_url = sourceUrlInput.value;
+            var safe = safeUrl(sourceUrlInput.value);
+            if (safe) sourceLink.href = safe; else sourceLink.removeAttribute("href");
+            if (!str(note.source_name).trim()) sourceLink.textContent = sourceUrlInput.value;
+            box.refresh();
+          });
+
+          fieldsCol.appendChild(field("Tema", themeInput, "Ex.: Ferramentas de computador, Produtividade, ArtCraft."));
+          fieldsCol.appendChild(field("Título", titleInput));
+          fieldsCol.appendChild(field("Resumo", summaryInput));
+          fieldsCol.appendChild(field("Por que importa", whyInput));
+          fieldsCol.appendChild(field("Imagem da notícia (endereço/URL)", imageInput, "Opcional. Cole o endereço da imagem; a prévia mostra como ela fica."));
+          fieldsCol.appendChild(field("Nome da fonte", sourceNameInput));
+          fieldsCol.appendChild(field("Link da fonte", sourceUrlInput));
+
+          split.appendChild(previewCol);
+          split.appendChild(fieldsCol);
+          box.card.appendChild(split);
+          box.card.appendChild(box.foot);
+          box.refresh();
+          return box.card;
+        }
+
+        /* ---------- renderização do editor ---------- */
+        function renderEditor() {
+          editionSelect.textContent = "";
+          editions.forEach(function (ed) {
+            var option = el("option", null, fmtDate(ed.date) + " — " + str(ed.headline));
+            option.value = String(ed.id);
+            editionSelect.appendChild(option);
+          });
+          if (!editions.length) {
+            editorEl.textContent = "";
+            editorEl.appendChild(el("p", "loading", "Ainda não há edições gravadas no banco do blog."));
+            refreshGlobalDirty();
+            return;
+          }
+          var current = editions.filter(function (ed) { return String(ed.id) === String(currentEditionId); })[0] || editions[0];
+          currentEditionId = current.id;
+          editionSelect.value = String(current.id);
+          editorEl.textContent = "";
+          editorEl.appendChild(editionBox(current));
+          (current.notes || []).forEach(function (note, i) {
+            editorEl.appendChild(noteBox(note, i));
+          });
+          refreshGlobalDirty();
+        }
+        editionSelect.addEventListener("change", function () {
+          currentEditionId = editionSelect.value;
+          globalMsg.textContent = "";
+          renderEditor();
+        });
+
+        function loadEditions() {
+          return api("/editions?blog_id=" + encodeURIComponent(BLOG_ID), { auth: true }).then(function (data) {
+            var list = Array.isArray(data) ? data : (data.editions || []);
+            editions = list.map(function (ed) {
+              var copy = {};
+              Object.keys(ed).forEach(function (k) { copy[k] = ed[k]; });
+              copy.notes = (ed.notes || []).slice().sort(function (a, b) {
+                return (Number(a.position) || 0) - (Number(b.position) || 0);
+              });
+              return copy;
+            });
+            snapshot();
+            currentEditionId = editions.length ? editions[0].id : null;
+            show("editor");
+            showAlert(editorError, "");
+            renderEditor();
+          });
+        }
+
+        /* ---------- salvar tudo ---------- */
+        document.getElementById("save-all").addEventListener("click", function () {
+          var changedEditions = [];
+          var changedNotes = [];
+          editions.forEach(function (ed) {
+            if (isDirty("ed", ed)) {
+              var item = pick(ed, EDITION_FIELDS);
+              item.id = ed.id;
+              changedEditions.push(item);
+            }
+            (ed.notes || []).forEach(function (note) {
+              if (isDirty("note", note)) {
+                var item = pick(note, NOTE_FIELDS);
+                item.id = note.id;
+                changedNotes.push(item);
+              }
+            });
+          });
+          if (!changedEditions.length && !changedNotes.length) return;
+          var btn = document.getElementById("save-all");
+          btn.disabled = true;
+          globalMsg.className = "save-msg";
+          globalMsg.textContent = "Salvando…";
+          api("/save-all", {
+            method: "POST", auth: true,
+            body: { blog_id: BLOG_ID, editions: changedEditions, notes: changedNotes }
+          }).then(function () {
+            snapshot();
+            globalMsg.className = "save-msg ok";
+            globalMsg.textContent = "✓ Salvo";
+            renderEditor();
+          }, function (err) {
+            if (handleAuthError(err)) return;
+            globalMsg.className = "save-msg error";
+            globalMsg.textContent = friendlyError(err);
+            refreshGlobalDirty();
+          });
+        });
+
+        /* ---------- sair ---------- */
+        document.getElementById("logout").addEventListener("click", function () {
+          if (dirtyCount() > 0 && !window.confirm("Há alterações não salvas. Sair mesmo assim?")) return;
+          var done = function () {
+            setToken("");
+            editions = []; originals = {}; currentEditionId = null;
+            show("login");
+            showAlert(document.getElementById("login-info"), "Você saiu do administrador.");
+            showAlert(document.getElementById("login-error"), "");
+          };
+          api("/logout", { method: "POST", auth: true }).then(done, done);
+        });
+
+        /* ---------- primeiro acesso ---------- */
+        document.getElementById("setup-form").addEventListener("submit", function (event) {
+          event.preventDefault();
+          var username = document.getElementById("setup-username").value;
+          var password = document.getElementById("setup-password").value;
+          var password2 = document.getElementById("setup-password2").value;
+          var errorEl = document.getElementById("setup-error");
+          if (password.length < 8) {
+            showAlert(errorEl, "A senha precisa ter pelo menos 8 caracteres.");
+            return;
+          }
+          if (password !== password2) {
+            showAlert(errorEl, "As duas senhas não são iguais. Confira e tente de novo.");
+            return;
+          }
+          var btn = document.getElementById("setup-submit");
+          btn.disabled = true;
+          showAlert(errorEl, "");
+          api("/setup", { method: "POST", body: { username: username, password: password } })
+            .then(function (data) {
+              setToken(str(data.token));
+              return loadEditions();
+            })
+            .catch(function (err) {
+              btn.disabled = false;
+              if (err && err.status === 409) {
+                show("login");
+                showAlert(document.getElementById("login-info"), "A senha do administrador já foi criada. Entre com ela abaixo.");
+                return;
+              }
+              showAlert(errorEl, friendlyError(err));
+            });
+        });
+
+        /* ---------- login ---------- */
+        document.getElementById("login-form").addEventListener("submit", function (event) {
+          event.preventDefault();
+          var username = document.getElementById("login-username").value.trim();
+          var password = document.getElementById("login-password").value;
+          var errorEl = document.getElementById("login-error");
+          if (!username || !password) {
+            showAlert(errorEl, "Preencha o usuário e a senha.");
+            return;
+          }
+          var btn = document.getElementById("login-submit");
+          btn.disabled = true;
+          showAlert(errorEl, "");
+          showAlert(document.getElementById("login-info"), "");
+          api("/login", { method: "POST", body: { username: username, password: password } })
+            .then(function (data) {
+              setToken(str(data.token));
+              document.getElementById("login-password").value = "";
+              return loadEditions();
+            })
+            .catch(function (err) {
+              btn.disabled = false;
+              showAlert(errorEl, friendlyError(err));
+            })
+            .then(function () { btn.disabled = false; });
+        });
+
+        /* ---------- abertura ---------- */
+        api("/status").then(function (data) {
+          if (!data.configured) {
+            setToken("");
+            show("setup");
+            return;
+          }
+          if (getToken()) {
+            loadEditions().catch(function (err) {
+              if (!handleAuthError(err)) {
+                show("login");
+                showAlert(document.getElementById("login-error"), friendlyError(err));
+              }
+            });
+          } else {
+            show("login");
+          }
+        }).catch(function (err) {
+          loadingEl.textContent = "Não foi possível falar com o servidor do blog agora. " + friendlyError(err) + " Recarregue a página para tentar de novo.";
+        });
+      })();
+    </script>
+  </body>
+</html>
