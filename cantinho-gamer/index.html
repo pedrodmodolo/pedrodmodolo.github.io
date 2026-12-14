@@ -316,9 +316,46 @@
       .hist-note .source { border-top: none; padding-top: 0; }
       .admin-note { color: var(--muted); font-size: 0.88rem; margin: 22px 0 0; }
       .admin-note strong { color: var(--ink); }
+    
+      /* Menu indice de datas (esquerda) */
+      .date-index { font-family: "IBM Plex Mono", monospace; }
+      .date-index ul { list-style: none; margin: 0; padding: 0; display: flex; gap: 8px; }
+      .date-index a {
+        display: flex; align-items: center; justify-content: center;
+        min-height: 2.75rem; padding: 8px 14px; border-radius: 999px;
+        background: var(--surface); color: var(--ink); border: 1px solid var(--line);
+        font-size: 0.95rem; font-weight: 600; text-decoration: none; white-space: nowrap;
+      }
+      .date-index a:hover { border-color: var(--accent); }
+      .date-index a.active, .date-index a[aria-current="true"] {
+        background: var(--accent); color: var(--accent-ink); border-color: var(--accent);
+      }
+      .date-index a:focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }
+      /* Celular/tablet: barra horizontal de datas fixa no topo */
+      @media (max-width: 1179px) {
+        .date-index {
+          position: sticky; top: 0; z-index: 20;
+          background: var(--bg); border-bottom: 1px solid var(--line);
+          padding: 8px 18px;
+        }
+        .date-index ul { flex-direction: row; overflow-x: auto; scrollbar-width: none; }
+        .date-index ul::-webkit-scrollbar { display: none; }
+      }
+      /* Desktop: menu lateral esquerdo, datas uma embaixo da outra */
+      @media (min-width: 1180px) {
+        .date-index {
+          position: fixed; left: max(18px, calc(50% - 620px)); top: 140px; z-index: 20;
+          width: 148px; background: var(--surface); border: 1px solid var(--line);
+          border-radius: 16px; box-shadow: var(--shadow); padding: 10px;
+        }
+        .date-index ul { flex-direction: column; }
+        .date-index a { justify-content: flex-start; border-radius: 10px; }
+      }
+      #edicao-2026-12-12, #edicao-2026-12-13 { scroll-margin-top: 84px; }
     </style>
   </head>
   <body>
+    <span id="edicao-2026-12-13"></span>
     <header class="masthead" id="top">
       <div class="wrap">
         <div class="brand">
@@ -334,6 +371,13 @@
         </p>
       </div>
     </header>
+
+    <nav class="date-index" aria-label="Índice de edições por data">
+      <ul>
+        <li><a href="#edicao-2026-12-12" data-date-target="edicao-2026-12-12">12/12/2026</a></li>
+        <li><a href="#edicao-2026-12-13" data-date-target="edicao-2026-12-13">13/12/2026</a></li>
+      </ul>
+    </nav>
 
     <main class="wrap">
       <section class="audio-card" aria-label="Resumo em áudio da edição">
@@ -422,7 +466,7 @@
           </div>
         </details>
 
-        <details class="edition-block" open>
+        <details class="edition-block" id="edicao-2026-12-12" open>
           <summary>
             <span class="ed-date">Sáb · 12/12/2026</span>
             <span class="ed-headline">Jogos grátis na Steam e na Epic marcam o fim de semana</span>
@@ -628,6 +672,38 @@
           }
           feedback.textContent = "Em breve: um e-mail diário às 8h com os links dos cinco blogs de Pedro Modolo. A assinatura ainda está em preparação, então por enquanto nenhum e-mail será enviado e seu endereço não ficará salvo nesta página.";
         });
+      })();
+    </script>
+  
+    <script>
+      (function () {
+        "use strict";
+        var links = Array.prototype.slice.call(document.querySelectorAll(".date-index a[data-date-target]"));
+        function setActive(id) {
+          links.forEach(function (a) {
+            var on = a.getAttribute("data-date-target") === id;
+            a.classList.toggle("active", on);
+            if (on) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current");
+          });
+        }
+        links.forEach(function (a) {
+          a.addEventListener("click", function () {
+            var id = a.getAttribute("data-date-target");
+            var target = document.getElementById(id);
+            if (target && target.tagName === "DETAILS") target.open = true;
+            setActive(id);
+          });
+        });
+        if ("IntersectionObserver" in window) {
+          var obs = new IntersectionObserver(function (entries) {
+            entries.forEach(function (e) { if (e.isIntersecting) setActive(e.target.id); });
+          }, { rootMargin: "-30% 0px -60% 0px" });
+          links.forEach(function (a) {
+            var t = document.getElementById(a.getAttribute("data-date-target"));
+            if (t) obs.observe(t);
+          });
+        }
+        if (location.hash) setActive(location.hash.slice(1));
       })();
     </script>
   </body>
