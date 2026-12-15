@@ -987,13 +987,13 @@ var drawer=document.getElementById('date-drawer'),backdrop=document.getElementBy
     hist=document.getElementById('history'),dayNav=document.getElementById('day-nav'),
     links=[].slice.call(drawer.querySelectorAll('a[data-date-target]'));
 function br(d){var p=d.split('-');return p[2]+'/'+p[1]+'/'+p[0];}
-function setDrawer(open){drawer.classList.toggle('open',open);backdrop.classList.toggle('open',open);
+function setDrawer(open,refocus){drawer.classList.toggle('open',open);backdrop.classList.toggle('open',open);
   drawer.setAttribute('aria-hidden',open?'false':'true');hbtn.setAttribute('aria-expanded',open?'true':'false');
-  if(open){var a=drawer.querySelector('a.active')||links[0];if(a)a.focus();}else{hbtn.focus();}}
+  if(open){var a=drawer.querySelector('a.active')||links[0];if(a)a.focus({preventScroll:true});}else if(refocus){hbtn.focus({preventScroll:true});}}
 hbtn.addEventListener('click',function(){setDrawer(!drawer.classList.contains('open'));});
-hclose.addEventListener('click',function(){setDrawer(false);});
-backdrop.addEventListener('click',function(){setDrawer(false);});
-document.addEventListener('keydown',function(e){if(e.key==='Escape'&&drawer.classList.contains('open'))setDrawer(false);});
+hclose.addEventListener('click',function(){setDrawer(false,true);});
+backdrop.addEventListener('click',function(){setDrawer(false,true);});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&drawer.classList.contains('open'))setDrawer(false,true);});
 function todayEls(){return [].slice.call(document.querySelectorAll(
   'main > .audio-card, main > .tools, main > .notes, main > .psalms-by-theme, main > article.note, .wrap > .tools, .wrap > .empty'));}
 function renderDayNav(cur){var i=dates.indexOf(cur),html='';
@@ -1016,11 +1016,13 @@ function showEdition(d,scroll){if(dates.indexOf(d)<0)d=today;
     a.classList.toggle('active',on);if(on)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');});
   renderDayNav(d);
   if(history.replaceState)history.replaceState(null,'','#edicao-'+d);
-  if(scroll)window.scrollTo({top:0,behavior:'smooth'});}
+  if(scroll){var t=document.getElementById('edicao-'+d);
+    if(isToday||!t){window.scrollTo({top:0,behavior:'smooth'});}
+    else{requestAnimationFrame(function(){t.scrollIntoView({behavior:'smooth',block:'start'});});}}}
 links.forEach(function(a){a.addEventListener('click',function(ev){ev.preventDefault();setDrawer(false);
   showEdition(a.getAttribute('data-date-target').replace('edicao-',''),true);});});
 var start=(location.hash||'').replace('#edicao-','');
-showEdition(dates.indexOf(start)>=0?start:today,false);
+showEdition(dates.indexOf(start)>=0?start:today,dates.indexOf(start)>=0&&start!==today);
 })();
 </script>
 </body></html>
