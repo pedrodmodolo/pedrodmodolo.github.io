@@ -468,6 +468,62 @@ audio{width:100%}
       .load-error button { min-height: 2.75rem; padding: 0 18px; border: none;
         border-radius: 999px; background: var(--accent); color: var(--accent-ink, #fff);
         font: inherit; font-weight: 600; cursor: pointer; }
+    
+      /* Tags funcionais (Pedro 2026-12-20) */
+      .chips { display: none !important; }
+      body.tags-open .chips { display: flex !important; flex-wrap: wrap; }
+      .tags-label { display: none; font-weight: 700; margin: 14px 2px 0; }
+      body.tags-open .tags-label { display: block; }
+      .drawer-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+      .drawer-tag {
+        font: inherit; font-size: .92rem; font-weight: 600; cursor: pointer;
+        padding: 8px 14px; border-radius: 999px; min-height: 2.75rem;
+        background: var(--surface-2, var(--surface)); color: var(--ink);
+        border: 1px solid var(--line);
+        display: inline-flex; align-items: center; gap: 7px;
+      }
+      .drawer-tag .count { font-size: .78rem; opacity: .75; }
+      .drawer-tag[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink, #fff); border-color: var(--accent); }
+      .tag-results {
+        background: var(--surface); border: 1px solid var(--line);
+        border-radius: 16px; padding: 20px; margin: 22px 0;
+      }
+      .tag-results h2 { margin: 0 0 4px; font-size: 1.3rem; line-height: 1.25; }
+      .tag-results .tag-sub { color: var(--muted); margin: 0 0 8px; }
+      .tag-clear {
+        font: inherit; font-weight: 700; cursor: pointer; min-height: 2.75rem;
+        padding: 10px 18px; border-radius: 999px; margin: 6px 0 14px;
+        background: var(--accent); color: var(--accent-ink, #fff); border: none;
+      }
+      .tag-result-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+      .tag-result { padding: 14px 0; border-top: 1px dashed var(--line); }
+      .tag-result .tag-date { color: var(--muted); font-size: .88rem; font-weight: 600; }
+      .tag-result a { color: var(--ink); font-weight: 700; text-decoration: none; font-size: 1.05rem; line-height: 1.3; }
+      .tag-result a:hover { text-decoration: underline; text-underline-offset: 3px; }
+      .tag-result p { color: var(--muted); margin: 6px 0 0; font-size: .96rem; }
+    
+      /* Histórico otimizado: campo de data no menu (Pedro 2026-12-20) */
+      #drawer-dates { display: none !important; }
+      .date-pick { display: grid; gap: 8px; margin-top: 4px; }
+      .date-pick label { font-weight: 700; font-size: .95rem; }
+      .date-pick-row { display: flex; gap: 8px; }
+      .date-pick input[type="date"] {
+        flex: 1 1 auto; min-width: 0; font: inherit; font-size: 1rem;
+        padding: 10px 12px; border-radius: 12px; min-height: 2.9rem;
+        border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+        box-sizing: border-box;
+      }
+      .date-pick button {
+        flex: 0 0 auto; font: inherit; font-weight: 700; cursor: pointer;
+        min-height: 2.9rem; padding: 10px 18px; border-radius: 12px; border: none;
+        background: var(--accent); color: var(--accent-ink, #fff);
+      }
+      .date-pick-msg { color: var(--muted); font-size: .92rem; margin: 0; }
+    
+      /* Histórico: última semana corrida e compacta + campo p/ dias antigos (Pedro 2026-12-20) */
+      #drawer-dates { display: block !important; margin-bottom: 10px; }
+      #drawer-dates a { min-height: 0 !important; padding: 3px 10px !important; margin-bottom: 1px !important; line-height: 1.25 !important; font-size: .92rem !important; border-radius: 8px !important; }
+      #drawer-dates a:nth-child(n+8) { display: none !important; }
     </style>
   </head>
 <body>
@@ -839,6 +895,174 @@ function load(){
 }
 document.getElementById('retry').addEventListener('click',load);
 load();
+})();
+</script>
+
+<script>
+/* Tags funcionais (Pedro 2026-12-20): menu + busca, filtro em todo o histórico */
+(function(){
+'use strict';
+var API='https://br-proud-violet-aq0jmf4k-blogsadmin.compute.c-8.us-east-1.aws.neon.tech/public-editions?blog_id=tecnologia';
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function slug(s){return String(s||'tema').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')||'tema';}
+function br(d){var p=String(d).split('-');return p.length===3?p[2]+'/'+p[1]+'/'+p[0]:d;}
+var items=[],tags=[],active=null;
+var drawer=document.getElementById('date-drawer');
+var section=document.createElement('section');
+section.className='drawer-section';section.setAttribute('aria-label','Tags');
+section.innerHTML='<h2>Tags</h2><p class="drawer-sub">Toque numa tag para ver todas as notícias relacionadas, de todos os dias.</p><div class="drawer-tags" id="drawer-tags"><p class="drawer-sub">Carregando tags…</p></div>';
+var first=drawer?drawer.querySelector('.drawer-section'):null;
+if(drawer&&first)drawer.insertBefore(section,first.nextSibling);
+else if(drawer)drawer.appendChild(section);
+var search=document.getElementById('search');
+if(search){
+  var label=document.createElement('p');label.className='tags-label';label.textContent='Tags';
+  var chips=document.getElementById('chips');
+  if(chips&&chips.parentNode)chips.parentNode.insertBefore(label,chips);
+  var open=function(){document.body.classList.add('tags-open');};
+  search.addEventListener('focus',open);search.addEventListener('click',open);
+}
+function setPressed(){
+  [].slice.call(document.querySelectorAll('.drawer-tag')).forEach(function(b){
+    b.setAttribute('aria-pressed',b.getAttribute('data-tag')===active?'true':'false');});
+  [].slice.call(document.querySelectorAll('#chips .chip')).forEach(function(c){
+    var v=c.getAttribute('data-filter')||c.getAttribute('data-theme')||'';
+    var on=active?slug(v)===active:(v==='todos'||v==='');
+    c.setAttribute('aria-pressed',on?'true':'false');
+    c.classList.toggle('active',!!on);});
+}
+function clearFilter(scroll){
+  active=null;
+  var panel=document.getElementById('tag-results');if(panel)panel.remove();
+  setPressed();
+  if(scroll)window.scrollTo({top:0,behavior:'smooth'});
+}
+function showTag(s){
+  var tag=null;tags.forEach(function(t){if(t.slug===s)tag=t;});
+  if(!tag)return;
+  active=s;document.body.classList.add('tags-open');setPressed();
+  var old=document.getElementById('tag-results');if(old)old.remove();
+  var list=items.filter(function(i){return i.slug===s;});
+  var panel=document.createElement('section');
+  panel.className='tag-results';panel.id='tag-results';
+  panel.setAttribute('aria-label','Notícias da tag '+tag.label);
+  panel.innerHTML='<h2>Tag: '+esc(tag.label)+'</h2>'
+    +'<p class="tag-sub">'+list.length+(list.length===1?' item relacionado':' itens relacionados')+' em todo o histórico. Toque num título para abrir a notícia.</p>'
+    +'<button type="button" class="tag-clear" id="tag-clear">Limpar filtro e voltar</button>'
+    +'<ul class="tag-result-list">'+list.map(function(i){
+      return '<li class="tag-result"><span class="tag-date">'+br(i.date)+'</span><br>'
+        +'<a href="#'+esc(i.id)+'" data-tag-open="'+esc(i.id)+'" data-tag-date="'+esc(i.date)+'">'+esc(i.title)+'</a>'
+        +(i.summary?'<p>'+esc(i.summary)+'</p>':'')+'</li>';}).join('')+'</ul>'
+    +'<button type="button" class="tag-clear" data-tag-clear>Limpar filtro e voltar</button>';
+  var host=document.getElementById('app')||document.getElementById('editions')||document.querySelector('main');
+  if(host)host.insertBefore(panel,host.firstChild);
+  panel.querySelector('#tag-clear').addEventListener('click',function(){clearFilter(true);});
+  panel.querySelector('[data-tag-clear]').addEventListener('click',function(){clearFilter(true);});
+  [].slice.call(panel.querySelectorAll('[data-tag-open]')).forEach(function(a){
+    a.addEventListener('click',function(ev){
+      ev.preventDefault();
+      var id=a.getAttribute('data-tag-open'),date=a.getAttribute('data-tag-date');
+      clearFilter(false);
+      var link=drawer?drawer.querySelector('a[data-date-target="edicao-'+date+'"]'):null;
+      if(link)link.click();
+      setTimeout(function(){
+        var el=document.getElementById(id);
+        if(el){el.scrollIntoView({behavior:'smooth',block:'start'});
+          if(history.replaceState)history.replaceState(null,'','#'+id);}
+      },350);
+    });});
+  if(drawer&&drawer.classList.contains('open')){
+    var close=document.getElementById('drawer-close');if(close)close.click();}
+  panel.scrollIntoView({behavior:'smooth',block:'start'});
+}
+/* intercepta os chips da busca: filtro vale para todo o histórico */
+document.addEventListener('click',function(ev){
+  var c=ev.target.closest?ev.target.closest('#chips .chip'):null;
+  if(!c)return;
+  ev.preventDefault();ev.stopPropagation();
+  var v=c.getAttribute('data-filter')||c.getAttribute('data-theme')||'';
+  if(v==='todos'||v===''){clearFilter(false);return;}
+  showTag(slug(v));
+},true);
+fetch(API,{headers:{'Accept':'application/json'}})
+ .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
+ .then(function(data){
+  var counts={},order=[];
+  (data.editions||[]).slice().sort(function(a,b){return a.date<b.date?1:-1;}).forEach(function(e){
+    var notes=e.notes||[];
+    if(notes.length){
+      notes.forEach(function(n){
+        if(!n.theme)return;
+        var s=slug(n.theme);
+        if(!(s in counts)){counts[s]={slug:s,label:n.theme,n:0};order.push(s);}
+        counts[s].n++;
+        items.push({slug:s,date:e.date,title:n.title||e.headline||'',
+          id:'noticia-'+e.date+'-'+String(n.position).padStart(2,'0'),
+          summary:String(n.summary||'').split(/\n{2,}/)[0].slice(0,220)});});
+    }else if(e.theme){
+      var s2=slug(e.theme);
+      if(!(s2 in counts)){counts[s2]={slug:s2,label:e.theme,n:0};order.push(s2);}
+      counts[s2].n++;
+      items.push({slug:s2,date:e.date,title:e.headline||'',id:'reflexao-'+e.date,
+        summary:String(e.summary||'').split(/\n{2,}/)[0].slice(0,220)});}
+  });
+  tags=order.map(function(s){return counts[s];}).sort(function(a,b){return b.n-a.n||a.label.localeCompare(b.label,'pt-BR');});
+  var box=document.getElementById('drawer-tags');
+  if(box){
+    box.innerHTML=tags.map(function(t){
+      return '<button type="button" class="drawer-tag" data-tag="'+t.slug+'" aria-pressed="false">'
+        +esc(t.label)+'<span class="count">'+t.n+'</span></button>';}).join('')
+      ||'<p class="drawer-sub">Nenhuma tag ainda.</p>';
+    [].slice.call(box.querySelectorAll('.drawer-tag')).forEach(function(b){
+      b.addEventListener('click',function(){showTag(b.getAttribute('data-tag'));});});
+  }
+ })
+ .catch(function(){
+  var box=document.getElementById('drawer-tags');
+  if(box)box.innerHTML='<p class="drawer-sub">Não foi possível carregar as tags agora.</p>';
+ });
+})();
+</script>
+
+<script>
+/* Histórico otimizado: campo de data no menu (Pedro 2026-12-20) */
+(function(){
+'use strict';
+var drawer=document.getElementById('date-drawer');
+var datesBox=document.getElementById('drawer-dates');
+if(!drawer||!datesBox)return;
+var wrap=document.createElement('div');wrap.className='date-pick';
+wrap.innerHTML='<label for="history-date">Dia mais antigo? Ir para o dia</label>'
+ +'<div class="date-pick-row"><input type="date" id="history-date" aria-label="Escolher o dia do histórico">'
+ +'<button type="button" id="history-go">Ir</button></div>'
+ +'<p class="date-pick-msg" id="history-msg">Escolha ou digite a data da edição.</p>';
+datesBox.parentNode.insertBefore(wrap,datesBox);
+var input=wrap.querySelector('#history-date'),msg=wrap.querySelector('#history-msg');
+function available(){
+  return [].slice.call(drawer.querySelectorAll('a[data-date-target]')).map(function(a){
+    return a.getAttribute('data-date-target').replace('edicao-','');}).sort();}
+function sync(){
+  var ds=available();if(!ds.length)return false;
+  input.min=ds[0];input.max=ds[ds.length-1];
+  if(!input.value)input.value=ds[ds.length-1];
+  msg.textContent='Edições de '+ds[0].split('-').reverse().join('/')
+    +' a '+ds[ds.length-1].split('-').reverse().join('/')+'.';
+  return true;}
+var tries=0,timer=setInterval(function(){if(sync()||++tries>40)clearInterval(timer);},250);
+function go(){
+  var ds=available(),v=input.value;
+  if(!v){msg.textContent='Escolha uma data primeiro.';input.focus();return;}
+  if(ds.indexOf(v)<0){
+    var before=ds.filter(function(d){return d<v;}).pop();
+    msg.textContent='Sem edição nesse dia.'+(before?' A mais próxima antes é '+before.split('-').reverse().join('/')+'.':'');
+    if(before)input.value=before;
+    return;}
+  var link=drawer.querySelector('a[data-date-target="edicao-'+v+'"]');
+  if(link)link.click();
+}
+wrap.querySelector('#history-go').addEventListener('click',go);
+input.addEventListener('change',go);
+input.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();go();}});
 })();
 </script>
 </body>
