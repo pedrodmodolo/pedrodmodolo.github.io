@@ -1,0 +1,182 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Simulador CDI — compare CDB, Tesouro, LCI e LCA</title>
+<style>
+*{box-sizing:border-box}body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;background:#f4f6f8;color:#17202a}
+header{background:#0b3d5c;color:#fff;padding:20px 16px}header h1{margin:0 0 6px;font-size:1.45rem}header p{margin:0;opacity:.92;font-size:.95rem}
+main{max-width:760px;margin:0 auto;padding:14px}
+.card{background:#fff;border-radius:14px;padding:16px;margin:12px 0;box-shadow:0 1px 5px rgba(0,0,0,.08)}
+label{font-weight:650;display:block;margin:12px 0 6px}input[type=number]{width:100%;padding:13px;font-size:1.1rem;border:1.5px solid #b9c6d0;border-radius:10px}
+.row{display:flex;gap:10px}.row>*{flex:1}select{width:100%;padding:13px;font-size:1rem;border:1.5px solid #b9c6d0;border-radius:10px;background:#fff}
+.radio{display:flex;gap:10px;margin-top:8px}.radio label{flex:1;font-weight:600;border:1.5px solid #b9c6d0;border-radius:10px;padding:12px;margin:0;display:flex;gap:8px;align-items:center}
+.radio input{width:20px;height:20px;accent-color:#0b7a55}
+button{width:100%;padding:14px;border:0;border-radius:10px;background:#0b7a55;color:#fff;font-size:1.05rem;font-weight:700;margin-top:16px}
+button.secondary{background:#0b3d5c}
+.item{border-top:1px solid #e3e9ee;padding:14px 2px}.item:first-child{border-top:0}
+.rank{display:inline-block;background:#0b7a55;color:#fff;border-radius:50%;width:28px;height:28px;line-height:28px;text-align:center;font-weight:800;margin-right:8px}
+.name{font-size:1.08rem;font-weight:800}.tag{display:inline-block;background:#e8f2ec;color:#0b5c40;border-radius:20px;padding:2px 9px;font-size:.8rem;font-weight:700;margin:4px 4px 0 0}
+.tag.warn{background:#fff3d6;color:#7a5200}.tag.fgc{background:#e8eef7;color:#0b3d5c}
+table{width:100%;border-collapse:collapse;margin-top:10px;font-size:.96rem}td{padding:5px 0}td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+tr.total td{border-top:2px solid #0b7a55;font-weight:850;font-size:1.08rem;color:#0b5c40}
+.small{font-size:.86rem;color:#52616d}.warnbox{background:#fff8e1;border:1px solid #ecd27a;border-radius:12px;padding:13px}
+a{color:#0b5cad}details summary{font-weight:800;cursor:pointer;padding:4px 0}
+.src{font-size:.9rem;padding:8px 0;border-top:1px solid #e3e9ee}.src:first-of-type{border-top:0}
+@media(max-width:480px){header h1{font-size:1.3rem}.radio{flex-direction:column}}
+</style></head><body>
+<header><h1>💰 Simulador CDI</h1><p>Compare CDB, Cofrinho Mercado Pago (sem Meli+), Tesouro Selic, Tesouro Reserva, LCI e LCA — do maior para o menor rendimento líquido.</p></header>
+<main>
+<div class="card">
+<p style="margin-top:0"><strong>CDI 13,65% ao ano</strong> · <strong>Selic 13,75% ao ano</strong><br>
+<span class="small">Referência Banco Central (17–18/12/2026). Taxas coletadas em <strong>20/12/2026</strong>.</span></p><p id="avisoTaxas" class="warnbox" style="display:none"></p>
+<label for="valor">Valor inicial (R$)</label>
+<input id="valor" type="number" inputmode="decimal" min="0" step="any" value="10000">
+<label for="aporte">Aporte mensal (R$) — opcional, 0 = sem aporte</label>
+<input id="aporte" type="number" inputmode="decimal" min="0" step="any" value="0">
+<p class="small">O aporte entra no fim de cada mês completo do prazo (o último, no dia do resgate, não rende). Cada aporte rende só pelo tempo que fica aplicado.</p>
+<label style="font-weight:600;display:flex;gap:8px;align-items:center"><input id="mp1000" type="checkbox" checked style="width:20px;height:20px;accent-color:#0b7a55"> Deposito/recebo R$ 1.000/mês na conta Mercado Pago (condição do Cofrinho a 115% do CDI, sem Meli+)</label>
+<div class="row"><div><label for="prazo">Prazo</label><input id="prazo" type="number" inputmode="decimal" min="1" step="any" value="12"></div>
+<div><label for="unidade">Em</label><select id="unidade"><option value="dias">dias</option><option value="meses" selected>meses</option><option value="anos">anos</option></select></div></div>
+<label>Liquidez</label>
+<div class="radio">
+<label><input type="radio" name="liq" value="diaria" checked> Liquidez diária</label>
+<label><input type="radio" name="liq" value="travado"> Prazo travado</label>
+</div>
+<button onclick="simular()">Simular e ordenar</button>
+<p class="small" id="resumo"></p>
+</div>
+
+<div class="card"><h2 style="margin-top:0">Gráfico — 5 primeiros (valor líquido final)</h2><div id="grafico"></div>
+<button class="secondary" onclick="compartilhar()">Compartilhar resultado no WhatsApp</button></div>
+<div class="card"><h2 style="margin-top:0">Resultado por instituição</h2><div id="resultado"></div>
+<p class="small" id="incomp"></p></div>
+
+<div class="card"><details id="fontes"><summary>🔎 Fonte de informação (transparência)</summary>
+<p class="small">De onde veio cada taxa. Taxas de banco mudam todo dia: confira no app/site da instituição antes de investir.</p>
+<div id="listaFontes"></div></details></div>
+
+<div class="card warnbox"><strong>⚠️ Avisos importantes</strong>
+<ul style="margin:8px 0 0;padding-left:20px">
+<li>Isto é uma <strong>simulação</strong>, não recomendação de investimento.</li>
+<li>Supõe CDI/Selic constantes no período; na prática eles mudam.</li>
+<li>CDB, LCI e LCA têm garantia do <strong>FGC até R$ 250 mil por CPF</strong> por instituição/conglomerado (teto de R$ 1 milhão a cada 4 anos). Tesouro tem garantia do Tesouro Nacional (sem FGC). Cooperativa (Sicoob) é FGCoop.</li>
+<li>LCI/LCA: isenção de IR para pessoa física nas aplicações feitas até 31/12/2026; a partir de 01/01/2027 novas aplicações pagam 5% de IR na fonte, segundo a legislação aprovada — confira a regra vigente ao aplicar.</li>
+<li><strong>Cofrinho Mercado Pago não tem FGC</strong> (não é CDB): fundo lastreado em títulos públicos federais, patrimônio segregado e regulação da CVM. A taxa de 115% exige depositar/receber R$ 1.000/mês na conta e vale só até R$ 5 mil nos Cofrinhos (sem Meli+); acima de R$ 100 mil nos Cofrinhos o excedente não rende.</li>
+<li>Promoções têm teto, carência e condições. Confira taxa, prazo e liquidez antes de aplicar.</li>
+<li>Com aporte mensal, o cálculo é simplificado: cada aporte é um lote separado, rende pelo tempo restante e paga IOF/IR conforme o prazo dele. Na prática, cada aporte pode ter carência/vencimento próprio, principalmente em produto travado, LCI e LCA — confira na instituição.</li>
+</ul></div>
+</main>
+<script>
+const CDI=0.1365, COLETA="20/12/2026";
+// pct = % do CDI; tipo: cdb/lci/lca/tesouro; liq: diaria/travado; termoDias = prazo/carência do produto; min/max; garantia
+const P=[
+{nome:"Mercado Pago",prod:"Cofrinho (sem Meli+)",pct:115,liq:"diaria",tipo:"cofrinho",min:0,gar:"Sem FGC — fundo lastreado em títulos públicos federais, patrimônio segregado, regulação CVM",fonte:"Foto enviada por Pedro (ajuda do app, 20/12/2026) + Mercado Pago oficial",url:"https://www.mercadopago.com.br/blog/como-ativar-rendimento-105-do-cdi-conta-mercado-pago",obs:"SEM Meli+: depositando/recebendo R$ 1.000/mês na conta, os primeiros R$ 5.000 nos Cofrinhos rendem 115% do CDI; de R$ 5.000 a R$ 100.000, 100% do CDI; acima de R$ 100.000 nos Cofrinhos, o excedente NÃO rende. Sem cumprir os R$ 1.000/mês, a simulação usa 100% do CDI até R$ 100 mil. Liquidez diária/imediata. Não tem FGC: é cota de fundo lastreado em títulos públicos federais, com segregação patrimonial e regulação da CVM (fonte oficial Mercado Pago). IR regressivo e IOF <30 dias por lote, como renda fixa. Faixas calculadas sobre o principal guardado (simplificação: rendimento acumulado pode empurrar saldo para outra faixa no app)."},
+{nome:"Sofisa Direto",prod:"CDB liquidez diária",pct:105,liq:"diaria",tipo:"cdb",min:1,gar:"FGC",fonte:"Sofisa Direto (ajuda oficial) / iDinheiro",url:"https://sofisadireto.zendesk.com/hc/pt-br/articles/37719937292045-Quais-s%C3%A3o-os-diferenciais-do-CDB-com-liquidez-di%C3%A1ria-emitido-pelo-Sofisa-Direto",obs:"105% do CDI, resgate a partir de 1 dia, mínimo R$ 1."},
+{nome:"Banco BMG",prod:"CDB liquidez diária",pct:105,liq:"diaria",tipo:"cdb",min:50,gar:"FGC",fonte:"Melhores Cartões — ranking CDB liquidez diária 2026 (out/2026)",url:"https://www.melhorescartoes.com.br/cdb-com-liquidez-diaria.html",obs:"Faixa divulgada de 105% a 109% do CDI; simulado o piso, 105%."},
+{nome:"Banco Daycoval",prod:"CDB liquidez diária",pct:103,liq:"diaria",tipo:"cdb",min:1000,gar:"FGC",fonte:"iDinheiro — melhores bancos digitais (out/2026)",url:"https://www.idinheiro.com.br/investimentos/melhores-bancos-digitais-para-investir/",obs:"103% do CDI, mínimo R$ 1.000."},
+{nome:"PagBank",prod:"CDB liquidez diária",pct:103,liq:"diaria",tipo:"cdb",min:1,gar:"FGC",fonte:"iDinheiro / Melhores Cartões (out/2026)",url:"https://www.idinheiro.com.br/investimentos/melhores-bancos-digitais-para-investir/",obs:"103% do CDI (taxa regular, sem promoção)."},
+{nome:"PicPay",prod:"CDB",pct:102,liq:"diaria",tipo:"cdb",min:100,gar:"FGC",fonte:"Melhores Cartões — ranking 2026 (out/2026)",url:"https://www.melhorescartoes.com.br/cdb-com-liquidez-diaria.html",obs:"102% do CDI, mínimo R$ 100."},
+{nome:"Mercado Pago",prod:"CDB",pct:102,liq:"diaria",tipo:"cdb",min:1,gar:"FGC",fonte:"Melhores Cartões — ranking 2026 (out/2026)",url:"https://www.melhorescartoes.com.br/cdb-com-liquidez-diaria.html",obs:"102% do CDI."},
+{nome:"C6 Bank",prod:"CDB liquidez diária",pct:101.5,liq:"diaria",tipo:"cdb",min:20,gar:"FGC",fonte:"iDinheiro (out/2026)",url:"https://www.idinheiro.com.br/investimentos/melhores-bancos-digitais-para-investir/",obs:"101,5% do CDI, mínimo R$ 20."},
+{nome:"Banco Inter",prod:"CDB liquidez diária",pct:100,liq:"diaria",tipo:"cdb",min:1,gar:"FGC",fonte:"Melhores Cartões (out/2026)",url:"https://www.melhorescartoes.com.br/cdb-com-liquidez-diaria.html",obs:"100% do CDI até R$ 249.999 (101–102% em valores maiores)."},
+{nome:"Tesouro Nacional",prod:"Tesouro Selic",pct:100.8,liq:"diaria",tipo:"tesouro",min:204.61,gar:"Tesouro Nacional",fonte:"Tesouro Direto via comparadores (18/12/2026)",url:"https://investidorinvest.com.br/renda-fixa/tesouro-reserva-x-tesouro-selic",obs:"Selic + 0,11% a.a. (≈100,8% do CDI hoje), mínimo ~R$ 205, resgate em dia útil. Custódia B3 0,20% a.a. sobre o que passar de R$ 10 mil."},
+{nome:"Tesouro Nacional (via Banco do Brasil)",prod:"Tesouro Reserva",pct:100,liq:"diaria",tipo:"tesouro",min:1,gar:"Tesouro Nacional",fonte:"Tesouro Direto — página do título (conferida 16/12/2026)",url:"https://oinvestimentocerto.com/tesouro-reserva-ou-tesouro-selic-qual-escolher-em-2026/",obs:"100% da Selic efetiva (≈100% do CDI), a partir de R$ 1, resgate na hora todo dia. Custódia B3 0,20% a.a. sobre o que passar de R$ 10 mil."},
+{nome:"PagBank",prod:"CDB promocional",pct:130,liq:"travado",tipo:"cdb",min:1,max:10000,termoDias:364,gar:"FGC",fonte:"Gazeta Mercantil / regulamento da oferta (nov/2026)",url:"https://gazetamercantil.com/black-friday-2026-ofertas-promocoes-cdb-passagens-eletronicos",obs:"Até 130% do CDI só no 364º dia/vencimento e até R$ 10 mil; resgate antes rende 0–30% do CDI."},
+{nome:"Banco Original",prod:"CDB prazo travado",pct:115,liq:"travado",tipo:"cdb",min:100,termoDias:721,gar:"FGC",fonte:"Yubb — comparador de renda fixa (dez/2026)",url:"https://yubb.com.br/investimentos/renda-fixa/original-nu-invest-115-cdi-cdb-721-dias-100-minimo",obs:"115% do CDI, ~721 dias, mínimo R$ 100 (via Nu Invest)."},
+{nome:"Banco Omni",prod:"CDB prazo travado",pct:115,liq:"travado",tipo:"cdb",min:1000,termoDias:1085,gar:"FGC",fonte:"Yubb (dez/2026)",url:"https://yubb.com.br/investimentos/renda-fixa/omni-banco-orama-115-cdi-cdb-1085-dias-1000-minimo",obs:"115% do CDI, ~1.085 dias, mínimo R$ 1.000 (via Órama)."},
+{nome:"Banco BS2",prod:"CDB prazo travado",pct:112,liq:"travado",tipo:"cdb",min:100,termoDias:361,gar:"FGC",fonte:"Yubb (dez/2026)",url:"https://yubb.com.br/investimentos/renda-fixa/bs2-nu-invest-112-cdi-cdb-361-dias-100-minimo",obs:"112% do CDI, ~361 dias, mínimo R$ 100 (via Nu Invest)."},
+{nome:"Banco Pine",prod:"CDB prazo travado",pct:110,liq:"travado",tipo:"cdb",min:500,termoDias:365,gar:"FGC",fonte:"Yubb (dez/2026)",url:"https://yubb.com.br/investimentos/renda-fixa/pine-110-cdi-cdb-1096-dias-500-minimo",obs:"110% do CDI, cerca de 1 ano, mínimo R$ 500."},
+{nome:"Banco Bari",prod:"LCI prazo travado",pct:97,liq:"travado",tipo:"lci",min:1,termoDias:720,gar:"FGC",fonte:"Levantamento Yubb de 14/12/2026 (Ativo Virtual)",url:"https://www.ativovirtual.com.br/avnews/artigos/lci-e-lca-com-ir-de-5-vantagem-ja-cai-em-2-anos",obs:"97% do CDI em ~24 meses, isenta de IR (aplicação até 31/12/2026)."},
+{nome:"Banco Original",prod:"LCA prazo travado",pct:95,liq:"travado",tipo:"lca",min:1,termoDias:360,gar:"FGC",fonte:"Levantamento Yubb de 14/12/2026 (Ativo Virtual)",url:"https://www.ativovirtual.com.br/avnews/artigos/lci-e-lca-com-ir-de-5-vantagem-ja-cai-em-2-anos",obs:"95% do CDI em ~12 meses via XP, isenta de IR (até 31/12/2026)."},
+{nome:"Banco Daycoval",prod:"LCA prazo travado",pct:95,liq:"travado",tipo:"lca",min:1,termoDias:270,gar:"FGC",fonte:"Investilize — melhores LCI/LCA 2026 (ago/2026)",url:"https://investilize.com.br/blog/melhores-lci-lca-de-2026/",obs:"95% do CDI, isenta de IR (até 31/12/2026). Carência mínima de LCA: 9 meses."},
+{nome:"Banco Inter",prod:"LCI prazo travado",pct:93,liq:"travado",tipo:"lci",min:1,termoDias:360,gar:"FGC",fonte:"Investilize — melhores LCI/LCA 2026 (ago/2026)",url:"https://investilize.com.br/blog/melhores-lci-lca-de-2026/",obs:"93% do CDI, isenta de IR (até 31/12/2026). Carência mínima de LCI: 12 meses."},
+{nome:"Sicoob",prod:"LCI prazo travado",pct:92,liq:"travado",tipo:"lci",min:1,termoDias:360,gar:"FGCoop",fonte:"Investilize — melhores LCI/LCA 2026 (ago/2026)",url:"https://investilize.com.br/blog/melhores-lci-lca-de-2026/",obs:"92% do CDI, isenta de IR (até 31/12/2026). Cooperativa: garantia FGCoop, não FGC."},
+{nome:"China Construction Bank",prod:"LCA prazo travado",pct:90.5,liq:"travado",tipo:"lca",min:1,termoDias:180,gar:"FGC",fonte:"Levantamento Yubb de 14/12/2026 (Ativo Virtual)",url:"https://www.ativovirtual.com.br/avnews/artigos/lci-e-lca-com-ir-de-5-vantagem-ja-cai-em-2-anos",obs:"90,5% do CDI em ~6 meses via Ágora, isenta de IR (até 31/12/2026)."}
+];
+const IOF=[0,96,93,90,86,83,80,76,73,70,66,63,60,56,53,50,46,43,40,36,33,30,26,23,20,16,13,10,6,3,0];
+const fmt=v=>v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+function diasPrazo(){const p=parseFloat(document.getElementById("prazo").value)||0,u=document.getElementById("unidade").value;
+ return Math.round(u==="anos"?p*365:u==="meses"?p*365/12:p);}
+function aliquotaIR(d){return d<=180?.225:d<=360?.20:d<=720?.175:.15;}
+function simular(){
+ const valor=parseFloat(document.getElementById("valor").value)||0;
+ const aporte=Math.max(0,parseFloat(document.getElementById("aporte").value)||0);
+ const dias=diasPrazo();
+ const liq=document.querySelector("input[name=liq]:checked").value;
+ const du=Math.max(1,Math.round(dias*252/365)), cdiDia=Math.pow(1+CDI,1/252)-1;
+ const mesesCompletos=Math.floor(dias*12/365);
+ const nAportes=aporte>0?mesesCompletos:0;
+ const totalInvestido=valor+aporte*nAportes;
+ // Lotes: valor inicial no dia 0 + aporte no fim de cada mês completo.
+ // Cada lote rende pelo tempo restante e tem IOF/IR pelo prazo dele.
+ const lotes=[{principal:valor,diasRestantes:dias}];
+ for(let k=1;k<=nAportes;k++) lotes.push({principal:aporte,diasRestantes:Math.max(0,dias-k*365/12)});
+ document.getElementById("resumo").textContent=`Simulando ${fmt(valor)} iniciais${nAportes?` + ${nAportes} aporte(s) de ${fmt(aporte)} (total investido ${fmt(totalInvestido)})`:""} por ${dias} dias corridos (~${du} dias úteis), ${liq==="diaria"?"liquidez diária":"prazo travado"}. CDI suposto constante em 13,65% a.a.`;
+ let ok=[],fora=[],ocultosMin=0;
+ for(const p of P.filter(x=>x.liq===liq)){
+   if(valor<p.min){ocultosMin++;continue;}
+   if(p.termoDias&&dias<p.termoDias){fora.push(`${p.nome} ${p.prod} (exige ~${p.termoDias} dias)`);continue;}
+   let bruto=0,iof=0,ir=0,principalPonderado=0,acumuladoFaixa=0,faixasTxt="";
+   const isento=(p.tipo==="lci"||p.tipo==="lca");
+   const mp1000=document.getElementById("mp1000")?.checked;
+   for(const lote of lotes){
+     if(lote.principal<=0) continue;
+     const duLote=Math.round(lote.diasRestantes*252/365);
+     let brutoLote;
+     if(p.tipo==="cofrinho"){
+       // Faixas sobre o principal acumulado nos Cofrinhos: 115% até 5 mil (se cumprir R$1.000/mês), 100% até 100 mil, 0% acima.
+       let restante=lote.principal; brutoLote=0;
+       const faixas=[[5000,mp1000?115:100],[100000,100],[Infinity,0]];
+       for(const [teto,pctFaixa] of faixas){
+         if(restante<=0) break;
+         const espaco=Math.max(0,teto-acumuladoFaixa);
+         const parte=Math.min(restante,espaco===0&&teto===Infinity?restante:espaco);
+         if(parte>0&&pctFaixa>0) brutoLote+=parte*(Math.pow(1+cdiDia*pctFaixa/100,duLote)-1);
+         acumuladoFaixa+=parte; restante-=parte;
+       }
+     } else {
+       brutoLote=lote.principal*(Math.pow(1+cdiDia*p.pct/100,duLote)-1);
+     }
+     const diasLote=Math.floor(lote.diasRestantes);
+     const iofLote=diasLote<30?brutoLote*(IOF[diasLote]||0)/100:0;
+     const irLote=isento?0:(brutoLote-iofLote)*aliquotaIR(diasLote);
+     bruto+=brutoLote; iof+=iofLote; ir+=irLote;
+     principalPonderado+=dias>0?lote.principal*lote.diasRestantes/dias:0;
+   }
+   let custodia=0;
+   if(p.tipo==="tesouro"){const saldoMedio=principalPonderado+bruto/2;custodia=Math.max(0,saldoMedio-10000)*0.002*dias/365;}
+   const liqFinal=totalInvestido+bruto-iof-ir-custodia;
+   ok.push({...p,pctLabel:p.tipo==='cofrinho'?(mp1000?'115% até R$ 5 mil · 100% até R$ 100 mil · 0% acima':'100% até R$ 100 mil · 0% acima (sem os R$ 1.000/mês)'):null,bruto,iof,ir,custodia,liqFinal,rend:totalInvestido>0?(liqFinal/totalInvestido-1)*100:0});
+ }
+ ok.sort((a,b)=>b.liqFinal-a.liqFinal);
+ window._top=ok.slice(0,5); window._ctx={valor,aporte,nAportes,totalInvestido,dias,liq};
+ const maxV=ok.length?ok[0].liqFinal:1, minV=ok.length?Math.min(totalInvestido,ok[Math.min(4,ok.length-1)].liqFinal):0;
+ document.getElementById("grafico").innerHTML=ok.slice(0,5).map((p,i)=>{const w=maxV>minV?Math.max(8,(p.liqFinal-minV)/(maxV-minV)*100):100;return `<div style="margin:10px 0"><div style="font-size:.9rem"><strong>${i+1}. ${p.nome}</strong> — ${p.prod}<br>${fmt(p.liqFinal)} <span class="small">(+${fmt(p.liqFinal-totalInvestido)})</span></div><div style="background:#e3e9ee;border-radius:8px;height:18px;margin-top:4px"><div style="background:#0b7a55;height:18px;border-radius:8px;width:${w.toFixed(1)}%"></div></div></div>`}).join("")||"<p class=small>Nenhum produto cabe nesse valor/prazo.</p>";
+ document.getElementById("resultado").innerHTML=ok.map((p,i)=>`
+ <div class="item"><span class="rank">${i+1}</span><span class="name">${p.nome}</span> — ${p.prod}<br>
+ <span class="tag">${p.pctLabel||(p.pct.toLocaleString("pt-BR")+"% do CDI")}</span><span class="tag fgc">${p.gar==="FGC"?"FGC até R$ 250 mil/CPF":p.gar}</span>
+ ${p.max&&totalInvestido>p.max?`<span class="tag warn">promoção até ${fmt(p.max)}</span>`:""}
+ ${p.gar==="FGC"&&totalInvestido>250000?`<span class="tag warn">acima do limite do FGC</span>`:""}
+ <table>
+ <tr><td>Valor inicial</td><td>${fmt(valor)}</td></tr>
+ ${nAportes?`<tr><td>Aportes mensais (${nAportes} × ${fmt(aporte)})</td><td>${fmt(aporte*nAportes)}</td></tr>`:""}
+ <tr><td><strong>Total investido</strong></td><td><strong>${fmt(totalInvestido)}</strong></td></tr>
+ <tr><td>Rendimento bruto</td><td>+ ${fmt(p.bruto)}</td></tr>
+ <tr><td>IOF (por lote, se resgate &lt; 30 dias)</td><td>− ${fmt(p.iof)}</td></tr>
+ <tr><td>IR ${(p.tipo==="lci"||p.tipo==="lca")?"(isento PF até 31/12/2026)":"(tabela regressiva, por lote)"}</td><td>− ${fmt(p.ir)}</td></tr>
+ ${p.tipo==="tesouro"?`<tr><td>Custódia B3 (estimada)</td><td>− ${fmt(p.custodia)}</td></tr>`:""}
+ <tr class="total"><td>Valor líquido final</td><td>${fmt(p.liqFinal)}</td></tr>
+ <tr><td>Rendimento líquido</td><td>${fmt(p.liqFinal-totalInvestido)}</td></tr>
+ <tr><td>Rentabilidade líquida sobre o total investido</td><td>${p.rend.toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2})}%</td></tr>
+ </table><p class="small">${p.obs}</p></div>`).join("")||"<p>Nenhum produto cabe nesse prazo.</p>";
+ document.getElementById("incomp").textContent=[ocultosMin?`${ocultosMin} produto(s) oculto(s) porque o valor inicial não alcança o mínimo deles.`:"",fora.length?`Fora da lista por prazo/carência maior que o simulado: ${fora.join("; ")}.`:""].filter(Boolean).join(" ");
+}
+document.getElementById("listaFontes").innerHTML=
+`<div class="src"><strong>CDI 13,65% a.a. e Selic 13,75% a.a.</strong> — Banco Central do Brasil (séries SGS 4389/1178 e 432), referência 17–18/12/2026, coletado em ${COLETA}. <a href="https://quantorende.com.br/taxas" target="_blank" rel="noopener">fonte</a></div>
+<div class="src"><strong>FGC</strong> — garantia até R$ 250 mil por CPF por instituição/conglomerado, teto R$ 1 milhão/4 anos; cobre CDB, LCI e LCA. <a href="https://www.fgc.org.br/en/faq" target="_blank" rel="noopener">FGC oficial</a></div>`+
+P.map(p=>`<div class="src"><strong>${p.nome} — ${p.prod}: ${p.tipo==="cofrinho"?"115% do CDI até R$ 5 mil (com R$ 1.000/mês, sem Meli+), 100% até R$ 100 mil, 0% acima":p.pct.toLocaleString("pt-BR")+"% do CDI"}</strong> (${p.gar}). Fonte: ${p.fonte}. <a href="${p.url}" target="_blank" rel="noopener">abrir fonte</a><br><span class="small">${p.obs}</span></div>`).join("");
+function compartilhar(){const c=window._ctx||{},top=window._top||[];const linhas=[`Simulador CDI — ${fmt(c.valor||0)} iniciais${c.nAportes?` + ${c.nAportes}x ${fmt(c.aporte)}`:""} por ${c.dias||0} dias (${c.liq==="travado"?"prazo travado":"liquidez diária"})`,"",...top.map((p,i)=>`${i+1}. ${p.nome} (${p.prod}): ${fmt(p.liqFinal)} líquidos`),`Taxas coletadas em ${COLETA}. Simulação, confira antes de investir.`,location.href];window.open("https://wa.me/?text="+encodeURIComponent(linhas.join("\n")),"_blank");}
+(function(){const [d,m,a]=COLETA.split("/").map(Number);const idade=Math.floor((Date.now()-new Date(a,m-1,d))/86400000);if(idade>30){const el=document.getElementById("avisoTaxas");el.style.display="block";el.innerHTML=`⚠️ As taxas foram coletadas em <strong>${COLETA}</strong> (há ${idade} dias). Elas podem ter mudado — peça a atualização antes de decidir.`;}})();
+["valor","aporte","prazo","unidade","mp1000"].forEach(id=>document.getElementById(id).addEventListener("input",simular));
+document.querySelectorAll("input[name=liq]").forEach(r=>r.addEventListener("change",simular));
+simular();
+</script></body></html>
