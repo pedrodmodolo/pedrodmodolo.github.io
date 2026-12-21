@@ -566,7 +566,15 @@
       #drawer-dates a { min-height: 0 !important; padding: 3px 10px !important; margin-bottom: 1px !important; line-height: 1.25 !important; font-size: .92rem !important; border-radius: 8px !important; }
       #drawer-dates a:nth-child(n+8) { display: none !important; }
     </style>
-  </head>
+  <style id="search-only-in-menu">
+/* Pedro 2026-12-21: busca/tags só no menu hambúrguer (acordeão), nunca na página principal */
+.tools{display:none!important}
+#drawer-tags-panel input[type=search]{width:100%;box-sizing:border-box;height:2.75rem;font-size:1rem;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);margin:8px 0 4px}
+#drawer-tags-panel .chips{display:flex!important;flex-wrap:wrap;gap:8px;margin-top:10px}
+#drawer-tags-panel .tags-label{display:block!important;font-weight:700;margin:14px 2px 0}
+.result-line{display:none!important}
+</style>
+</head>
 <body>
 <div class="drawer-backdrop" id="drawer-backdrop"></div>
 <nav class="date-drawer" id="date-drawer" aria-label="Menu: histórico, outros blogs e administrador" aria-hidden="true">
@@ -597,10 +605,9 @@
   <p class="loading-note" id="loading" aria-live="polite">Carregando as notícias…</p>
   <div id="app" hidden>
     <section class="audio-card" aria-label="Áudio da edição" id="audio-card"></section>
-    <section class="tools" aria-label="Buscar e filtrar">
+    <section class="tools" hidden aria-label="Buscar e filtrar">
       <input class="search" id="search" type="search" placeholder="Buscar…" aria-label="Buscar">
       <div class="chips" role="group" aria-label="Filtrar por tema" id="chips"></div>
-      <p class="result-line" id="result-line" aria-live="polite">Mostrando todos os itens.</p>
     </section>
     <ol class="notes" id="notes"></ol>
     <nav class="day-nav" id="day-nav" aria-label="Navegar entre dias"></nav>
@@ -763,7 +770,7 @@ function showEdition(d,scroll){
   if(dates.indexOf(d)<0)d=today;
   var isToday=(d===today);
   ['audio-card'].forEach(function(id){document.getElementById(id).hidden=!isToday;});
-  document.querySelector('.tools').hidden=!isToday;
+  var _tools=document.querySelector('.tools');if(_tools)_tools.hidden=!isToday;
   document.getElementById('notes').hidden=!isToday;
   var hist=document.getElementById('history');hist.hidden=isToday;
   [].slice.call(hist.querySelectorAll('details.edition-block')).forEach(function(b){
@@ -785,8 +792,6 @@ function applySearch(){
     var ok=(filter==='todos'||it.getAttribute('data-theme')===filter)
       &&(!q||it.textContent.toLowerCase().indexOf(q)>-1);
     it.style.display=ok?'':'none';if(ok)n++;});
-  document.getElementById('result-line').textContent=
-    (filter==='todos'&&!q)?'Mostrando todos os itens.':'Mostrando '+n+' item(ns).';
 }
 function render(data){
   editions=(data.editions||[]).slice().sort(function(a,b){return a.date<b.date?1:-1;});
@@ -892,10 +897,14 @@ var first=drawer?drawer.querySelector('.drawer-section'):null;
 if(drawer&&first)drawer.insertBefore(section,first.nextSibling);
 else if(drawer)drawer.appendChild(section);
 var search=document.getElementById('search');
-if(search){
-  var label=document.createElement('p');label.className='tags-label';label.textContent='Tags';
+if(search&&accPanel){
   var chips=document.getElementById('chips');
-  if(chips&&chips.parentNode)chips.parentNode.insertBefore(label,chips);
+  var emptyEl=document.getElementById('empty');
+  var label=document.createElement('p');label.className='tags-label';label.textContent='Tags';
+  accPanel.insertBefore(search,accPanel.firstChild);
+  if(chips){accPanel.insertBefore(label,accPanel.children[1]||null);accPanel.insertBefore(chips,label.nextSibling);}
+  if(emptyEl)accPanel.insertBefore(emptyEl,chips?chips.nextSibling:search.nextSibling);
+  var toolsEl=document.querySelector('.tools');if(toolsEl)toolsEl.remove();
   var open=function(){document.body.classList.add('tags-open');};
   search.addEventListener('focus',open);search.addEventListener('click',open);
 }

@@ -193,7 +193,15 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding-top:20px;color:v
       #drawer-dates a { min-height: 0 !important; padding: 3px 10px !important; margin-bottom: 1px !important; line-height: 1.25 !important; font-size: .92rem !important; border-radius: 8px !important; }
       #drawer-dates a:nth-child(n+8) { display: none !important; }
     </style>
-  </head>
+  <style id="search-only-in-menu">
+/* Pedro 2026-12-21: busca/tags só no menu hambúrguer (acordeão), nunca na página principal */
+.tools{display:none!important}
+#drawer-tags-panel input[type=search]{width:100%;box-sizing:border-box;height:2.75rem;font-size:1rem;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);margin:8px 0 4px}
+#drawer-tags-panel .chips{display:flex!important;flex-wrap:wrap;gap:8px;margin-top:10px}
+#drawer-tags-panel .tags-label{display:block!important;font-weight:700;margin:14px 2px 0}
+.result-line{display:none!important}
+</style>
+</head>
 <body>
 <div class="drawer-backdrop" id="drawer-backdrop"></div>
 <nav class="date-drawer" id="date-drawer" aria-label="Menu: histórico, outros blogs e administrador" aria-hidden="true">
@@ -387,10 +395,10 @@ function showEdition(d,scroll){
   if(CONFIG.template==='classic'){
     [].slice.call(document.querySelectorAll('section.edition')).forEach(function(sec){
       sec.hidden=(sec.id!=='edicao-'+d);});
-    document.getElementById('tools').hidden=!isToday;
+    var _tools=document.getElementById('tools');if(_tools)_tools.hidden=!isToday;
   }else{
     document.getElementById('audio-card').hidden=!isToday;
-    document.getElementById('tools').hidden=!isToday;
+    var _tools=document.getElementById('tools');if(_tools)_tools.hidden=!isToday;
     var todayBox=document.getElementById('today-box');if(todayBox)todayBox.hidden=!isToday;
     var salmos=document.getElementById('salmos-por-tema');if(salmos)salmos.hidden=!isToday;
     var hist=document.getElementById('history');hist.hidden=isToday;
@@ -424,8 +432,6 @@ function applySearch(){
     var ok=(!filter||filter==='todos'||it.getAttribute('data-theme')===filter)
       &&(!q||it.textContent.toLowerCase().indexOf(q)>-1);
     it.style.display=ok?'':'none';if(ok)n++;});
-  document.getElementById('result-line').textContent=
-    ((!filter||filter==='todos')&&!q)?'Mostrando todos os itens.':'Mostrando '+n+' item(ns).';
 }
 function buildChips(){
   var counts={},order=[];
@@ -577,10 +583,14 @@ var first=drawer?drawer.querySelector('.drawer-section'):null;
 if(drawer&&first)drawer.insertBefore(section,first.nextSibling);
 else if(drawer)drawer.appendChild(section);
 var search=document.getElementById('search');
-if(search){
-  var label=document.createElement('p');label.className='tags-label';label.textContent='Tags';
+if(search&&accPanel){
   var chips=document.getElementById('chips');
-  if(chips&&chips.parentNode)chips.parentNode.insertBefore(label,chips);
+  var emptyEl=document.getElementById('empty');
+  var label=document.createElement('p');label.className='tags-label';label.textContent='Tags';
+  accPanel.insertBefore(search,accPanel.firstChild);
+  if(chips){accPanel.insertBefore(label,accPanel.children[1]||null);accPanel.insertBefore(chips,label.nextSibling);}
+  if(emptyEl)accPanel.insertBefore(emptyEl,chips?chips.nextSibling:search.nextSibling);
+  var toolsEl=document.querySelector('.tools');if(toolsEl)toolsEl.remove();
   var open=function(){document.body.classList.add('tags-open');};
   search.addEventListener('focus',open);search.addEventListener('click',open);
 }
