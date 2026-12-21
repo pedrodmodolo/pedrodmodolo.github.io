@@ -209,6 +209,7 @@
       .note h2 a:hover { text-decoration: underline; text-underline-offset: 3px; }
       .note p { margin: 0 0 14px; color: var(--muted); }
       .note p strong { color: var(--ink); }
+      .note table.classic-table,.hist-note table.classic-table{border-collapse:collapse;width:100%;margin:14px 0;clear:both;display:block;overflow-x:auto}.note table.classic-table th,.note table.classic-table td,.hist-note table.classic-table th,.hist-note table.classic-table td{border:1px solid var(--line);padding:5px;text-align:left;vertical-align:top}.note table.classic-table th,.hist-note table.classic-table th{font-weight:700;color:var(--ink)}
       .note details.accordion,.hist-note details.accordion{border:1px solid var(--line);border-radius:12px;margin:14px 0;background:rgba(255,255,255,.03);clear:both;overflow:hidden}.note details.accordion>summary,.hist-note details.accordion>summary{cursor:pointer;font-weight:700;padding:13px 16px;color:var(--ink);list-style:none}.note details.accordion>summary::-webkit-details-marker,.hist-note details.accordion>summary::-webkit-details-marker{display:none}.note details.accordion>summary::after,.hist-note details.accordion>summary::after{content:'▾';float:right}.note details.accordion[open]>summary::after,.hist-note details.accordion[open]>summary::after{transform:rotate(180deg)}.note details.accordion>.accordion-body,.hist-note details.accordion>.accordion-body{padding:2px 16px 12px}
       .glossary-wrap { margin: 18px 0; }
       .glossary-wrap h3 { font-family: "Chakra Petch", sans-serif; font-size: 1.2rem; margin: 0 0 6px; scroll-margin-top: 16px; }
@@ -696,17 +697,18 @@ function glossaryEntry(block){
 
 function classicHtml(html){
   var doc=new DOMParser().parseFromString(html,'text/html');
-  var allowed={P:1,H2:1,H3:1,STRONG:1,B:1,EM:1,I:1,U:1,S:1,A:1,UL:1,OL:1,LI:1,IMG:1,FIGURE:1,FIGCAPTION:1,BLOCKQUOTE:1,BR:1,DETAILS:1,SUMMARY:1,DIV:1,SPAN:1,FONT:1};
+  var allowed={P:1,H2:1,H3:1,STRONG:1,B:1,EM:1,I:1,U:1,S:1,A:1,UL:1,OL:1,LI:1,IMG:1,FIGURE:1,FIGCAPTION:1,BLOCKQUOTE:1,BR:1,DETAILS:1,SUMMARY:1,DIV:1,SPAN:1,FONT:1,TABLE:1,THEAD:1,TBODY:1,TR:1,TH:1,TD:1};
   function clean(node){
     Array.prototype.slice.call(node.childNodes).forEach(function(ch){
       if(ch.nodeType===3)return;
       if(ch.nodeType!==1||!allowed[ch.tagName]){ch.replaceWith(document.createTextNode(ch.textContent||''));return;}
       Array.prototype.slice.call(ch.attributes).forEach(function(a){
-        var keep=(ch.tagName==='A'&&a.name==='href')||(ch.tagName==='IMG'&&(a.name==='src'||a.name==='alt'||a.name==='style'))||(ch.tagName==='FIGURE'&&a.name==='style')||((ch.tagName==='DETAILS'||ch.tagName==='DIV')&&a.name==='class')||(ch.tagName==='A'&&a.name==='target')||(ch.tagName==='SPAN'&&a.name==='style')||(ch.tagName==='FONT'&&a.name==='color');
+        var keep=(ch.tagName==='A'&&a.name==='href')||(ch.tagName==='IMG'&&(a.name==='src'||a.name==='alt'||a.name==='style'))||(ch.tagName==='FIGURE'&&a.name==='style')||((ch.tagName==='DETAILS'||ch.tagName==='DIV'||ch.tagName==='TABLE')&&a.name==='class')||(ch.tagName==='A'&&a.name==='target')||(ch.tagName==='SPAN'&&a.name==='style')||(ch.tagName==='FONT'&&a.name==='color');
         if(!keep)ch.removeAttribute(a.name);
       });
       if(ch.tagName==='DETAILS'){ch.className='accordion';ch.removeAttribute('open');}
       if(ch.tagName==='DIV'){ch.className='accordion-body';}
+      if(ch.tagName==='TABLE'){ch.className='classic-table';}
       if(ch.tagName==='SPAN'){var cm2=/color:\s*(#[0-9a-fA-F]{3,8})/.exec(ch.getAttribute('style')||'');if(cm2)ch.setAttribute('style','color:'+cm2[1]);else ch.removeAttribute('style');}
       if(ch.tagName==='FONT'){var fc=ch.getAttribute('color')||'';if(!/^#[0-9a-fA-F]{3,8}$/.test(fc))ch.removeAttribute('color');}
       if(ch.tagName==='A'){var u=safeUrl(ch.getAttribute('href'));if(u){ch.setAttribute('href',u);if(ch.getAttribute('target')==='_blank'){ch.setAttribute('target','_blank');ch.setAttribute('rel','noopener');}else{ch.removeAttribute('target');ch.removeAttribute('rel');}ch.textContent='fonte';}else ch.removeAttribute('href');}
