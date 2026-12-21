@@ -470,6 +470,7 @@ body.wp-edit .hint,body.wp-edit .tiny-status{color:#50575e}
             <span class="badge dirty" id="global-dirty" hidden>Alterações não salvas</span>
             <span class="save-msg ok" id="global-msg" role="status"></span>
             <span class="spacer"></span>
+            <button type="button" id="settings-btn" title="Configurações do administrador">⚙ Configurações</button>
             <button type="button" id="preview-btn" title="Ver como vai ficar no blog, sem salvar">👁 Pré-visualizar</button>
             <button class="publish" type="button" id="save-all">Publicar</button>
             <button class="btn" type="button" id="logout">Sair</button>
@@ -492,6 +493,23 @@ body.wp-edit .hint,body.wp-edit .tiny-status{color:#50575e}
         <div class="preview-note-bar">Isto é só uma prévia das alterações atuais — nada foi salvo nem publicado ainda.</div>
         <div class="preview-stage" id="preview-stage">
           <iframe id="preview-frame" title="Prévia do blog" sandbox="allow-popups allow-popups-to-escape-sandbox"></iframe>
+        </div>
+      </div>
+    </dialog>
+    
+    <dialog class="preview-dialog" id="settings-dialog" aria-label="Configurações">
+      <div class="preview-shell" style="max-width:560px">
+        <div class="preview-bar"><strong>⚙ Configurações</strong><span style="flex:1"></span>
+          <button type="button" id="settings-close">✕ Fechar</button></div>
+        <div style="padding:20px">
+          <h3 style="margin-top:0">Inteligência artificial (Gemini do Google)</h3>
+          <p id="gemini-status">Verificando se já existe uma chave guardada…</p>
+          <label for="gemini-key-input" style="display:block;margin:14px 0 6px;font-weight:600">Chave de API do Gemini</label>
+          <input id="gemini-key-input" type="password" autocomplete="off" placeholder="Cole a chave aqui"
+                 style="width:100%;box-sizing:border-box;padding:12px;border-radius:10px;font-size:16px">
+          <p style="line-height:1.5">A chave fica guardada só no servidor do blog (Neon), nunca aparece na página pública nem é mostrada de novo aqui. Para trocar, cole uma chave nova e salve.</p>
+          <button type="button" id="gemini-key-save" class="btn publish-btn">Salvar chave</button>
+          <p id="gemini-msg" role="status" style="line-height:1.5"></p>
         </div>
       </div>
     </dialog>
@@ -1736,6 +1754,44 @@ body.wp-edit .hint,body.wp-edit .tiny-status{color:#50575e}
         }
 
         /* ---------- salvar tudo ---------- */
+
+        /* ---------- Configurações: chave Gemini (manual, no admin) ---------- */
+        (function () {
+          var dlg = document.getElementById("settings-dialog");
+          var input = document.getElementById("gemini-key-input");
+          var status = document.getElementById("gemini-status");
+          var msg = document.getElementById("gemini-msg");
+          function refreshStatus() {
+            status.textContent = "Verificando se já existe uma chave guardada…";
+            api("/ai-status", { auth: true }).then(function (data) {
+              status.textContent = data.configured
+                ? "✅ Já existe uma chave do Gemini guardada no servidor."
+                : "Nenhuma chave guardada ainda. Cole a chave criada no Google AI Studio e salve.";
+            }, function (err) {
+              if (!handleAuthError(err)) status.textContent = "Não foi possível verificar agora.";
+            });
+          }
+          document.getElementById("settings-btn").addEventListener("click", function () {
+            input.value = ""; msg.textContent = "";
+            if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
+            refreshStatus();
+          });
+          document.getElementById("settings-close").addEventListener("click", function () { dlg.close(); });
+          dlg.addEventListener("click", function (e) { if (e.target === dlg) dlg.close(); });
+          document.getElementById("gemini-key-save").addEventListener("click", function () {
+            var key = input.value.trim();
+            if (key.length < 20) { msg.textContent = "Chave muito curta. Confira se copiou a chave inteira."; return; }
+            msg.textContent = "Guardando e testando com o Google…";
+            api("/ai-key", { method: "POST", auth: true, body: { api_key: key } }).then(function () {
+              input.value = "";
+              msg.textContent = "✅ Chave guardada e testada com sucesso.";
+              refreshStatus();
+            }, function (err) {
+              if (!handleAuthError(err)) msg.textContent = friendlyError(err);
+            });
+          });
+        })();
+
         document.getElementById("save-all").addEventListener("click", function () {
           var changedEditions = [];
           var changedNotes = [];
