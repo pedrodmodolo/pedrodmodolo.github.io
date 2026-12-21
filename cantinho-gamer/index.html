@@ -684,7 +684,29 @@ function glossaryEntry(block){
     +'<td><div class="glossary-term">'+esc(m[1].trim())+'</div>'
     +'<p class="glossary-meaning">'+inlineFonte(m[2].trim())+'.</p></td></tr>';
 }
+
+function classicHtml(html){
+  var doc=new DOMParser().parseFromString(html,'text/html');
+  var allowed={P:1,H2:1,H3:1,STRONG:1,B:1,EM:1,I:1,U:1,S:1,A:1,UL:1,OL:1,LI:1,IMG:1,FIGURE:1,FIGCAPTION:1,BLOCKQUOTE:1,BR:1};
+  function clean(node){
+    Array.prototype.slice.call(node.childNodes).forEach(function(ch){
+      if(ch.nodeType===3)return;
+      if(ch.nodeType!==1||!allowed[ch.tagName]){ch.replaceWith(document.createTextNode(ch.textContent||''));return;}
+      Array.prototype.slice.call(ch.attributes).forEach(function(a){
+        var keep=(ch.tagName==='A'&&a.name==='href')||(ch.tagName==='IMG'&&(a.name==='src'||a.name==='alt'||a.name==='style'));
+        if(!keep)ch.removeAttribute(a.name);
+      });
+      if(ch.tagName==='A'){var u=safeUrl(ch.getAttribute('href'));if(u){ch.setAttribute('href',u);ch.setAttribute('target','_blank');ch.setAttribute('rel','noopener');ch.textContent='fonte';}else ch.removeAttribute('href');}
+      if(ch.tagName==='IMG'){var src=safeUrl(ch.getAttribute('src'));if(!src){ch.remove();return;}ch.setAttribute('src',src);ch.setAttribute('loading','lazy');
+        var st=ch.getAttribute('style')||'',w=/width:\s*(\d+)px/.exec(st),ml=/margin-left:\s*(0|auto)/.exec(st),mr=/margin-right:\s*(0|auto)/.exec(st);
+        ch.setAttribute('style','max-width:100%;height:auto;display:block;'+(w?'width:'+w[1]+'px;':'')+'margin-left:'+(ml?ml[1]:'auto')+';margin-right:'+(mr?mr[1]:'auto'));}
+      clean(ch);
+    });
+  }
+  clean(doc.body);return doc.body.innerHTML;
+}
 function summaryHtml(text,date){
+  if(String(text||"").indexOf("<!--classic-->")===0)return classicHtml(String(text).slice(14));
   var blocks=String(text||'').split(/\n{2,}/).map(function(t){return t.trim();}).filter(Boolean);
   var start=-1;
   for(var i=0;i<blocks.length;i++){if(/^Glossário\s+—\s+/.test(blocks[i])){start=i;break;}}

@@ -213,7 +213,69 @@
       footer { margin: 40px 0 0; border-top: 1px solid var(--line); }
       footer .wrap { padding-top: 22px; padding-bottom: 30px; }
       footer .author { font-weight: 700; margin: 0; }
-    </style>
+    
+/* WordPress Gutenberg limpo */
+body.wp-edit{background:#fff;color:#1e1e1e;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:0}
+body.wp-edit .masthead,body.wp-edit footer{display:none}
+body.wp-edit main.wrap{max-width:none;padding:0}
+.wp-topbar{position:sticky;top:0;z-index:100;height:56px;background:#1e1e1e;color:#fff;display:flex;align-items:center;gap:8px;padding:0 12px}
+.wp-topbar .wp-logo{width:40px;height:40px;background:#3858e9;display:grid;place-items:center;font-size:24px;font-weight:700}
+.wp-topbar button{background:transparent;color:#fff;border:0;border-radius:4px;padding:8px 10px;cursor:pointer;min-height:40px}
+.wp-topbar button:hover{background:#2f2f2f}
+.wp-topbar .publish{background:#3858e9!important;font-weight:600;padding:8px 18px}
+.wp-topbar select{width:auto;max-width:260px;background:#2f2f2f;color:#fff;border:1px solid #555;border-radius:4px;padding:7px}
+.wp-layout{display:grid;grid-template-columns:52px minmax(0,1fr) 300px;min-height:calc(100vh - 56px)}
+.wp-inserterbar{border-right:1px solid #e0e0e0;padding:10px 6px;text-align:center}
+.wp-plus{width:40px;height:40px;border-radius:4px;border:0;background:#1e1e1e;color:#fff;font-size:26px;cursor:pointer}
+.wp-canvas{padding:48px 24px 120px;overflow:auto}
+.wp-doc{max-width:720px;margin:0 auto}
+.wp-block{position:relative;padding:6px 10px;margin:4px -10px;border:1px solid transparent;border-radius:2px}
+.wp-block:hover{border-color:#ddd}
+.wp-block.selected{border-color:#3858e9;box-shadow:0 0 0 1px #3858e9}
+.wp-block [contenteditable]{outline:0}
+.wp-title{font-family:Georgia,serif;font-size:42px;line-height:1.15;font-weight:400;margin:0 0 24px}
+.wp-h2{font-family:Georgia,serif;font-size:32px;line-height:1.25;margin:36px 0 10px}
+.wp-p{font-family:Georgia,serif;font-size:19px;line-height:1.65;margin:0 0 16px;color:#222;white-space:pre-wrap}
+.wp-meta{color:#757575;font-size:13px;text-transform:uppercase;letter-spacing:.08em}
+.wp-imgblock img{max-width:100%;height:auto;display:block;margin:12px auto;border-radius:2px}
+.wp-imgblock figcaption{text-align:center;color:#666;font-size:14px}
+.wp-emptyimg{border:1px dashed #bbb;background:#f6f7f7;padding:42px;text-align:center;color:#555}
+.wp-floatbar{position:absolute;top:-42px;left:0;background:#fff;border:1px solid #ddd;box-shadow:0 2px 8px rgba(0,0,0,.15);display:none;z-index:5}
+.wp-block.selected .wp-floatbar{display:flex}
+.wp-floatbar button{border:0;background:#fff;padding:8px 11px;cursor:pointer;min-height:36px}
+.wp-sidebar{border-left:1px solid #e0e0e0;background:#fff;padding:0;overflow:auto}
+.wp-tabs{display:flex;border-bottom:1px solid #e0e0e0}
+.wp-tabs button{flex:1;background:#fff;border:0;border-bottom:3px solid transparent;padding:14px;cursor:pointer}
+.wp-tabs button.active{border-color:#3858e9;font-weight:600}
+.wp-sidebody{padding:16px}
+.wp-sidebody h3{font-size:13px;text-transform:uppercase;letter-spacing:.06em}
+.wp-sidebody label{font-size:13px}
+.wp-sidebody input,.wp-sidebody textarea,.wp-sidebody select{border-radius:4px;border-color:#949494}
+.wp-inserter{position:fixed;left:58px;top:66px;width:300px;background:#fff;border:1px solid #ddd;box-shadow:0 8px 30px rgba(0,0,0,.2);z-index:120;padding:12px}
+.wp-inserter button{display:flex;width:100%;gap:12px;align-items:center;background:#fff;border:0;padding:12px;cursor:pointer;text-align:left}
+.wp-inserter button:hover{background:#f0f0f0}
+@media(max-width:900px){.wp-layout{grid-template-columns:44px minmax(0,1fr)}.wp-sidebar{grid-column:1/-1;border-left:0;border-top:1px solid #ddd}.wp-title{font-size:34px}.wp-canvas{padding:28px 16px 80px}.wp-topbar select{max-width:130px}}
+
+/* WordPress Classic / TinyMCE livre */
+.classic-wrap{background:#f0f0f1;min-height:calc(100vh - 56px);padding:20px}
+.classic-grid{max-width:1240px;margin:auto;display:grid;grid-template-columns:210px minmax(0,1fr) 280px;gap:18px;align-items:start}
+.classic-box{background:#fff;border:1px solid #c3c4c7;box-shadow:0 1px 1px rgba(0,0,0,.04)}
+.classic-box h3{margin:0;padding:12px;border-bottom:1px solid #dcdcde;font-size:14px}
+.classic-box .inside{padding:12px}
+.classic-list button{display:block;width:100%;text-align:left;background:#fff;border:0;border-bottom:1px solid #eee;padding:12px;cursor:pointer}
+.classic-list button.active{background:#f0f6fc;border-left:4px solid #2271b1;font-weight:600}
+.classic-title{width:100%;font-size:28px!important;padding:12px!important;border:1px solid #8c8f94!important;border-radius:4px!important;margin-bottom:14px}
+.tinymce{border:1px solid #c3c4c7;background:#fff}
+.tiny-toolbar{position:sticky;top:56px;z-index:20;background:#f6f7f7;border-bottom:1px solid #dcdcde;padding:6px;display:flex;flex-wrap:wrap;gap:3px;align-items:center}
+.tiny-toolbar button,.tiny-toolbar select{min-height:34px;border:1px solid transparent;background:transparent;border-radius:3px;padding:5px 9px;cursor:pointer;width:auto}
+.tiny-toolbar button:hover{border-color:#2271b1;background:#fff}
+.tiny-area{min-height:620px;padding:28px 42px;font-family:Georgia,serif;font-size:18px;line-height:1.65;outline:0}
+.tiny-area img{max-width:100%;height:auto;cursor:pointer}
+.tiny-area img.selected{outline:3px solid #2271b1}
+.tiny-status{border-top:1px solid #dcdcde;padding:7px 12px;color:#646970;font-size:12px;display:flex;justify-content:space-between}
+.publish-btn{background:#2271b1!important;color:#fff!important;border-color:#2271b1!important;width:100%;font-weight:600}
+@media(max-width:980px){.classic-grid{grid-template-columns:1fr}.tiny-area{padding:20px;min-height:480px}.classic-wrap{padding:10px}}
+</style>
   </head>
   <body>
     <header class="masthead">
@@ -267,14 +329,14 @@
 
       <!-- Editor -->
       <section id="editor-view" hidden aria-label="Editor de edições">
-        <div class="toolbar">
-          <div class="wrap" style="padding-left:0;padding-right:0">
+        <div class="wp-topbar"><span class="wp-logo">W</span><button type="button" onclick="location.href='../'">← Blog</button>
+          <div style="display:contents">
             <label for="edition-select">Edição</label>
             <select id="edition-select" aria-label="Escolher a edição pela data"></select>
             <span class="badge dirty" id="global-dirty" hidden>Alterações não salvas</span>
             <span class="save-msg ok" id="global-msg" role="status"></span>
             <span class="spacer"></span>
-            <button class="btn accent" type="button" id="save-all">Salvar tudo</button>
+            <button class="publish" type="button" id="save-all">Publicar</button>
             <button class="btn" type="button" id="logout">Sair</button>
           </div>
         </div>
@@ -966,29 +1028,65 @@
           return box.card;
         }
 
-        /* ---------- renderização do editor ---------- */
-        function renderEditor() {
-          editionSelect.textContent = "";
-          editions.forEach(function (ed) {
-            var option = el("option", null, fmtDate(ed.date) + " — " + str(ed.headline));
-            option.value = String(ed.id);
-            editionSelect.appendChild(option);
-          });
-          if (!editions.length) {
-            editorEl.textContent = "";
-            editorEl.appendChild(el("p", "loading", "Ainda não há edições gravadas no banco do blog."));
-            refreshGlobalDirty();
-            return;
-          }
-          var current = editions.filter(function (ed) { return String(ed.id) === String(currentEditionId); })[0] || editions[0];
-          currentEditionId = current.id;
-          editionSelect.value = String(current.id);
-          editorEl.textContent = "";
-          editorEl.appendChild(editionBox(current));
-          (current.notes || []).forEach(function (note, i) {
-            editorEl.appendChild(noteBox(note, i));
-          });
-          refreshGlobalDirty();
+        /* ---------- WordPress Classic livre ---------- */
+        var classicNoteIndex=0, classicImg=null;
+        function escHtml(t){return str(t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+        function summaryToHtml(t){
+          t=str(t);
+          if(t.indexOf("<!--classic-->")===0)return t.slice(14);
+          return t.split(/\n{2,}/).map(function(b){return "<p>"+escHtml(b).replace(/\n/g,"<br>")+"</p>";}).join("");
+        }
+        function renderEditor(){
+          document.body.classList.add("wp-edit");
+          editionSelect.textContent="";
+          editions.forEach(function(ed){var o=el("option",null,fmtDate(ed.date)+" — "+str(ed.headline));o.value=String(ed.id);editionSelect.appendChild(o);});
+          if(!editions.length){editorEl.textContent="Ainda não há edições.";return;}
+          var current=editions.filter(function(ed){return String(ed.id)===String(currentEditionId)})[0]||editions[0];
+          currentEditionId=current.id;editionSelect.value=String(current.id);
+          if(classicNoteIndex>=(current.notes||[]).length)classicNoteIndex=0;
+          var note=(current.notes||[])[classicNoteIndex]||{title:"",summary:""};
+          editorEl.textContent="";
+          var wrap=el("div","classic-wrap"),grid=el("div","classic-grid");
+          var list=el("div","classic-box classic-list");list.appendChild(el("h3",null,"Artigos da edição"));
+          (current.notes||[]).forEach(function(n,i){var b=el("button",i===classicNoteIndex?"active":"",("0"+(i+1)).slice(-2)+" · "+str(n.title));b.type="button";b.addEventListener("click",function(){classicNoteIndex=i;renderEditor();});list.appendChild(b);});
+          var main=el("div");
+          var headTitle=document.createElement("input");headTitle.className="classic-title";headTitle.value=str(current.headline);headTitle.placeholder="Manchete da edição";headTitle.addEventListener("input",function(){current.headline=headTitle.value;refreshGlobalDirty();});main.appendChild(headTitle);
+          var title=document.createElement("input");title.className="classic-title";title.value=str(note.title);title.placeholder="Adicionar título";title.addEventListener("input",function(){note.title=title.value;refreshGlobalDirty();});main.appendChild(title);
+          var editor=el("div","tinymce"),toolbar=el("div","tiny-toolbar"),area=el("div","tiny-area");
+          area.contentEditable="true";area.innerHTML=summaryToHtml(note.summary);
+          function sync(){note.summary="<!--classic-->"+area.innerHTML;refreshGlobalDirty();status.textContent="Palavras: "+area.innerText.trim().split(/\s+/).filter(Boolean).length;}
+          area.addEventListener("input",sync);
+          area.addEventListener("click",function(e){area.querySelectorAll("img.selected").forEach(function(i){i.classList.remove("selected")});classicImg=e.target.tagName==="IMG"?e.target:null;if(classicImg)classicImg.classList.add("selected");});
+          // redimensionar arrastando canto inferior direito da imagem selecionada
+          var resizing=null;
+          area.addEventListener("pointerdown",function(e){if(e.target.tagName==="IMG"){var r=e.target.getBoundingClientRect();if(e.clientX>r.right-24&&e.clientY>r.bottom-24){resizing={img:e.target,x:e.clientX,w:r.width};e.preventDefault();}}});
+          document.addEventListener("pointermove",function(e){if(resizing){resizing.img.style.width=Math.max(60,resizing.w+e.clientX-resizing.x)+"px";resizing.img.style.height="auto";}});
+          document.addEventListener("pointerup",function(){if(resizing){resizing=null;sync();}});
+          function cmd(label,command,value){var b=el("button",null,label);b.type="button";b.title=label;b.addEventListener("mousedown",function(e){e.preventDefault();area.focus();document.execCommand(command,false,value||null);sync();});toolbar.appendChild(b);return b;}
+          var fmt=document.createElement("select");[["Parágrafo","p"],["Título 2","h2"],["Título 3","h3"],["Citação","blockquote"]].forEach(function(x){var o=el("option",null,x[0]);o.value=x[1];fmt.appendChild(o);});
+          fmt.addEventListener("change",function(){area.focus();document.execCommand("formatBlock",false,fmt.value);sync();});toolbar.appendChild(fmt);
+          cmd("B","bold");cmd("I","italic");cmd("U","underline");cmd("S","strikeThrough");
+          cmd("• Lista","insertUnorderedList");cmd("1. Lista","insertOrderedList");
+          cmd("⬅","justifyLeft");cmd("↔","justifyCenter");cmd("➡","justifyRight");
+          var link=el("button",null,"🔗 Link");link.type="button";link.addEventListener("mousedown",function(e){e.preventDefault();var u=prompt("Endereço do link");if(u){area.focus();document.execCommand("createLink",false,u);sync();}});toolbar.appendChild(link);
+          cmd("⌫ Formatação","removeFormat");cmd("↩","undo");cmd("↪","redo");
+          var file=document.createElement("input");file.type="file";file.accept="image/*";file.hidden=true;
+          var addImg=el("button",null,"🖼 Adicionar mídia");addImg.type="button";addImg.addEventListener("click",function(){file.click();});toolbar.appendChild(addImg);toolbar.appendChild(file);
+          file.addEventListener("change",function(){if(!file.files[0])return;uploadImageBlob(file.files[0]).then(function(data){area.focus();document.execCommand("insertHTML",false,'<figure><img src="'+data.url+'" alt="" style="max-width:100%"><figcaption></figcaption></figure><p><br></p>');sync();});});
+          [["⬅ Imagem","left"],["↔ Imagem","center"],["➡ Imagem","right"]].forEach(function(x){var b=el("button",null,x[0]);b.type="button";b.addEventListener("click",function(){if(classicImg){classicImg.style.display="block";classicImg.style.marginLeft=x[1]==="left"?"0":"auto";classicImg.style.marginRight=x[1]==="right"?"0":"auto";sync();}});toolbar.appendChild(b);});
+          var capBtn=el("button",null,"Legenda/alt");capBtn.type="button";capBtn.addEventListener("click",function(){if(!classicImg)return;var a=prompt("Texto alternativo",classicImg.alt||"");if(a!==null)classicImg.alt=a;var fig=classicImg.closest("figure");if(fig){var c=fig.querySelector("figcaption")||document.createElement("figcaption");fig.appendChild(c);var t=prompt("Legenda",c.textContent);if(t!==null)c.textContent=t;}sync();});toolbar.appendChild(capBtn);
+          editor.appendChild(toolbar);editor.appendChild(area);
+          var statusBar=el("div","tiny-status");var status=el("span",null,"");statusBar.appendChild(status);statusBar.appendChild(el("span",null,"Arraste o canto da imagem para redimensionar"));editor.appendChild(statusBar);main.appendChild(editor);
+          var side=el("div");
+          var pub=el("div","classic-box");pub.appendChild(el("h3",null,"Publicar"));var inside=el("div","inside");
+          inside.appendChild(el("p","hint","Edição de "+fmtDate(current.date)+" · alterações refletem no blog ao publicar."));
+          var pubBtn=el("button","btn publish-btn","Publicar / atualizar");pubBtn.type="button";pubBtn.addEventListener("click",function(){document.getElementById("save-all").click();});inside.appendChild(pubBtn);pub.appendChild(inside);side.appendChild(pub);
+          var meta=el("div","classic-box");meta.style.marginTop="18px";meta.appendChild(el("h3",null,"Configurações do artigo"));var mi=el("div","inside");
+          [["Tema","theme"],["Nome da fonte","source_name"],["Link da fonte","source_url"]].forEach(function(x){var inp=textInput(note[x[1]]);bind(inp,note,x[1],null,refreshGlobalDirty);mi.appendChild(field(x[0],inp));});
+          var why=textArea(note.why);bind(why,note,"why",null,refreshGlobalDirty);mi.appendChild(field("Por que importa",why));
+          var script=textArea(current.audio_script,"script");bind(script,current,"audio_script",null,refreshGlobalDirty);mi.appendChild(field("Roteiro do áudio da edição",script));
+          meta.appendChild(mi);side.appendChild(meta);
+          grid.appendChild(list);grid.appendChild(main);grid.appendChild(side);wrap.appendChild(grid);editorEl.appendChild(wrap);sync();note.summary=str(note.summary);refreshGlobalDirty();
         }
         editionSelect.addEventListener("change", function () {
           currentEditionId = editionSelect.value;
@@ -1044,7 +1142,7 @@
           }).then(function () {
             snapshot();
             globalMsg.className = "save-msg ok";
-            globalMsg.textContent = "✓ Salvo";
+            globalMsg.textContent = "✓ Publicado";
             renderEditor();
           }, function (err) {
             if (handleAuthError(err)) return;
