@@ -349,6 +349,22 @@ body.wp-edit .hint,body.wp-edit .tiny-status{color:#50575e}
   .classic-wrap{padding:24px 32px}
   .classic-grid{grid-template-columns:260px minmax(0,1fr) 340px;gap:24px}
 }
+
+/* Controles sem texto vazando p/ coluna direita: explicação só no tooltip (Pedro 2026-12-21) */
+.tiny-media-row{flex-wrap:wrap;max-width:100%;overflow:hidden}
+.tiny-media-row>*{flex:0 1 auto;min-width:0}
+.add-media-btn{white-space:nowrap}
+.keep-ratio,.img-space{margin:0}
+.tiny-status{flex-wrap:wrap;gap:4px 12px;overflow:hidden}
+.tiny-status span{min-width:0;overflow-wrap:anywhere}
+.classic-box{overflow:hidden}
+.classic-box .inside{min-width:0}
+.classic-box input,.classic-box textarea{max-width:100%}
+.classic-source{padding:14px 42px 4px;background:#fff;color:#1d2327;font-family:Georgia,serif;font-size:18px}
+.classic-source a{color:#2271b1}
+.title-label{display:block;margin:0 0 6px;font-size:13px;font-weight:600;color:#50575e}
+.classic-title{cursor:text}
+@media(max-width:980px){.classic-source{padding:12px 20px 2px}}
 </style>
   </head>
   <body>
@@ -1198,8 +1214,10 @@ body.wp-edit .hint,body.wp-edit .tiny-status{color:#50575e}
           var list=el("div","classic-box classic-list");list.appendChild(el("h3",null,"Artigos da edição"));
           (current.notes||[]).forEach(function(n,i){var b=el("button",i===classicNoteIndex?"active":"",("0"+(i+1)).slice(-2)+" · "+str(n.title));b.type="button";b.addEventListener("click",function(){classicNoteIndex=i;renderEditor();});list.appendChild(b);});
           var main=el("div");
-          var headTitle=document.createElement("textarea");headTitle.rows=2;headTitle.className="classic-title";headTitle.value=str(current.headline);headTitle.placeholder="Manchete da edição";headTitle.addEventListener("input",function(){current.headline=headTitle.value;refreshGlobalDirty();});main.appendChild(headTitle);
-          var title=document.createElement("textarea");title.rows=2;title.className="classic-title";title.value=str(note.title);title.placeholder="Adicionar título";title.addEventListener("input",function(){note.title=title.value;refreshGlobalDirty();});main.appendChild(title);
+          main.appendChild(el("label","title-label","Título da edição (editável)"));
+          var headTitle=document.createElement("textarea");headTitle.rows=2;headTitle.className="classic-title";headTitle.value=str(current.headline);headTitle.placeholder="Manchete da edição";headTitle.title="Título da edição — clique para editar";headTitle.setAttribute("aria-label","Título da edição, editável");headTitle.addEventListener("input",function(){current.headline=headTitle.value;editionPickerBtn.title=headTitle.value;refreshGlobalDirty();});main.appendChild(headTitle);
+          main.appendChild(el("label","title-label","Título do artigo (editável)"));
+          var title=document.createElement("textarea");title.rows=2;title.className="classic-title";title.value=str(note.title);title.placeholder="Adicionar título";title.title="Título do artigo — clique para editar";title.setAttribute("aria-label","Título do artigo, editável");title.addEventListener("input",function(){note.title=title.value;var btn=list.querySelectorAll("button")[classicNoteIndex];if(btn)btn.textContent=("0"+(classicNoteIndex+1)).slice(-2)+" · "+title.value;refreshGlobalDirty();});main.appendChild(title);
           var editor=el("div","tinymce"),toolbar=el("div","tiny-toolbar"),area=el("div","tiny-area");
           area.contentEditable="true";area.innerHTML=summaryToHtml(note.summary);
           function sync(){note.summary="<!--classic-->"+area.innerHTML;refreshGlobalDirty();status.textContent="Palavras: "+area.innerText.trim().split(/\s+/).filter(Boolean).length;}
@@ -1306,9 +1324,9 @@ body.wp-edit .hint,body.wp-edit .tiny-status{color:#50575e}
           tableBtn("+ Coluna","Adicionar coluna à direita",function(){var cell=currentCell();if(!cell)return;var idx=cell.cellIndex,table=cell.closest("table");Array.prototype.forEach.call(table.rows,function(row){var ref=row.cells[idx],nc=document.createElement(ref&&ref.tagName==="TH"?"th":"td");nc.textContent=nc.tagName==="TH"?"Cabeçalho":"Texto";if(ref)ref.after(nc);else row.appendChild(nc);});});
           tableBtn("− Linha","Excluir linha atual",function(){var cell=currentCell();if(cell&&cell.closest("table").rows.length>1)cell.parentNode.remove();});
           tableBtn("− Coluna","Excluir coluna atual",function(){var cell=currentCell();if(!cell)return;var idx=cell.cellIndex,table=cell.closest("table");if(table.rows[0].cells.length<=1)return;Array.prototype.forEach.call(table.rows,function(row){if(row.cells[idx])row.cells[idx].remove();});});
-          var ratioLabel=el("label","keep-ratio");var ratioBox=document.createElement("input");ratioBox.type="checkbox";ratioBox.checked=true;ratioBox.addEventListener("change",function(){keepRatio=ratioBox.checked;});ratioLabel.appendChild(ratioBox);ratioLabel.appendChild(document.createTextNode("Manter proporção ao redimensionar"));mediaRow.appendChild(ratioLabel);
-          var spaceLabel=el("label","img-space");spaceLabel.appendChild(document.createTextNode("Espaço imagem–texto (px)"));
-          var spaceInput=document.createElement("input");spaceInput.type="number";spaceInput.min="0";spaceInput.max="80";spaceInput.step="1";spaceInput.value="16";spaceInput.title="Espaço entre a imagem e o texto ao redor";
+          var ratioLabel=el("label","keep-ratio");ratioLabel.title="Manter proporção ao redimensionar a imagem";var ratioBox=document.createElement("input");ratioBox.type="checkbox";ratioBox.checked=true;ratioBox.title="Manter proporção ao redimensionar a imagem";ratioBox.setAttribute("aria-label","Manter proporção ao redimensionar a imagem");ratioBox.addEventListener("change",function(){keepRatio=ratioBox.checked;});ratioLabel.appendChild(ratioBox);mediaRow.appendChild(ratioLabel);
+          var spaceLabel=el("label","img-space");spaceLabel.title="Espaço imagem–texto (px)";
+          var spaceInput=document.createElement("input");spaceInput.type="number";spaceInput.min="0";spaceInput.max="80";spaceInput.step="1";spaceInput.value="16";spaceInput.title="Espaço imagem–texto (px)";spaceInput.setAttribute("aria-label","Espaço imagem–texto em pixels");
           spaceLabel.appendChild(spaceInput);mediaRow.appendChild(spaceLabel);
           file.addEventListener("change",function(){if(!file.files[0])return;uploadImageBlob(file.files[0]).then(function(data){area.focus();document.execCommand("insertHTML",false,'<figure><img src="'+data.url+'" alt="" style="max-width:100%"><figcaption></figcaption></figure><p><br></p>');sync();});});
           var fmt=document.createElement("select");fmt.className="tb-format";fmt.title="Formato";fmt.setAttribute("aria-label","Formato do parágrafo");[["Parágrafo","p"],["Título 2","h2"],["Título 3","h3"],["Citação","blockquote"]].forEach(function(x){var o=el("option",null,x[0]);o.value=x[1];fmt.appendChild(o);});
@@ -1353,14 +1371,13 @@ body.wp-edit .hint,body.wp-edit .tiny-status{color:#50575e}
           [["Texto ao redor — imagem à esquerda",ICONS.imgLeft,"left"],["Imagem centralizada (sem texto ao redor)",ICONS.imgCenter,"center"],["Texto ao redor — imagem à direita",ICONS.imgRight,"right"]].forEach(function(x){var b=tbBtn(x[0],x[1]);b.addEventListener("click",function(){applyWrap(x[2]);});});
           var capBtn=tbBtn("Legenda / texto alternativo da imagem",ICONS.caption);capBtn.addEventListener("click",function(){if(!classicImg)return;var a=prompt("Texto alternativo",classicImg.alt||"");if(a!==null)classicImg.alt=a;var fig=classicImg.closest("figure");if(fig){var c=fig.querySelector("figcaption")||document.createElement("figcaption");fig.appendChild(c);var t=prompt("Legenda",c.textContent);if(t!==null)c.textContent=t;}sync();});
           editor.appendChild(mediaRow);editor.appendChild(toolbar);editor.appendChild(area);
+          if(safeUrl(note.source_url)){var sourceFoot=el("div","classic-source");var sourceA=el("a",null,"fonte");sourceA.href=safeUrl(note.source_url);sourceA.target="_blank";sourceA.rel="noopener";sourceA.title=str(note.source_name)||"fonte";sourceA.setAttribute("aria-label","fonte: "+(str(note.source_name)||"abrir em nova aba"));sourceFoot.appendChild(sourceA);editor.appendChild(sourceFoot);}
           var statusBar=el("div","tiny-status");var status=el("span",null,"");statusBar.appendChild(status);statusBar.appendChild(el("span",null,"Clique na imagem e arraste as bordas/cantos para redimensionar"));editor.appendChild(statusBar);main.appendChild(editor);
           var side=el("div");
           var pub=el("div","classic-box");pub.appendChild(el("h3",null,"Publicar"));var inside=el("div","inside");
           inside.appendChild(el("p","hint","Edição de "+fmtDate(current.date)+" · alterações refletem no blog ao publicar."));
           var pubBtn=el("button","btn publish-btn","Publicar / atualizar");pubBtn.type="button";pubBtn.addEventListener("click",function(){document.getElementById("save-all").click();});inside.appendChild(pubBtn);pub.appendChild(inside);side.appendChild(pub);
-          var meta=el("div","classic-box");meta.style.marginTop="18px";meta.appendChild(el("h3",null,"Configurações do artigo"));var mi=el("div","inside");
-          [["Tema","theme"],["Nome da fonte","source_name"],["Link da fonte","source_url"]].forEach(function(x){var inp=textInput(note[x[1]]);bind(inp,note,x[1],null,refreshGlobalDirty);mi.appendChild(field(x[0],inp));});
-          var why=textArea(note.why);bind(why,note,"why",null,refreshGlobalDirty);mi.appendChild(field("Por que importa",why));
+          var meta=el("div","classic-box");meta.style.marginTop="18px";meta.appendChild(el("h3",null,"Roteiro do áudio"));var mi=el("div","inside");
           var script=textArea(current.audio_script,"script");bind(script,current,"audio_script",null,refreshGlobalDirty);mi.appendChild(field("Roteiro do áudio da edição",script));
           meta.appendChild(mi);side.appendChild(meta);
           grid.appendChild(list);grid.appendChild(main);grid.appendChild(side);wrap.appendChild(grid);editorEl.appendChild(wrap);sync();note.summary=str(note.summary);refreshGlobalDirty();
