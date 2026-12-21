@@ -555,7 +555,9 @@ var items=[],tags=[],active=null;
 var drawer=document.getElementById('date-drawer');
 var section=document.createElement('section');
 section.className='drawer-section';section.setAttribute('aria-label','Tags');
-section.innerHTML='<h2>Tags</h2><p class="drawer-sub">Toque numa tag para ver todas as notícias relacionadas, de todos os dias.</p><div class="drawer-tags" id="drawer-tags"><p class="drawer-sub">Carregando tags…</p></div>';
+section.innerHTML='<button type="button" class="drawer-accordion-btn" id="drawer-search-toggle" aria-expanded="false" aria-controls="drawer-tags-panel" style="display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:0;color:inherit;font:inherit;font-weight:700;font-size:1.05rem;padding:4px 0;cursor:pointer;text-align:left">Buscar<span aria-hidden="true" id="drawer-search-arrow">▾</span></button><div id="drawer-tags-panel" hidden><p class="drawer-sub">Tags: toque numa tag para ver todas as notícias relacionadas, de todos os dias.</p><div class="drawer-tags" id="drawer-tags"><p class="drawer-sub">Carregando tags…</p></div></div>';
+var accBtn=section.querySelector('#drawer-search-toggle'),accPanel=section.querySelector('#drawer-tags-panel'),accArrow=section.querySelector('#drawer-search-arrow');
+if(accBtn&&accPanel){accBtn.addEventListener('click',function(){var open=accPanel.hidden;accPanel.hidden=!open;accBtn.setAttribute('aria-expanded',open?'true':'false');if(accArrow)accArrow.textContent=open?'▴':'▾';});}
 var first=drawer?drawer.querySelector('.drawer-section'):null;
 if(drawer&&first)drawer.insertBefore(section,first.nextSibling);
 else if(drawer)drawer.appendChild(section);
