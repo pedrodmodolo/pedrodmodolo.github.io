@@ -380,6 +380,22 @@ body.wp-edit .hint,body.wp-edit .tiny-status{color:#50575e}
 .title-label{display:block;margin:0 0 6px;font-size:13px;font-weight:600;color:#50575e}
 .classic-title{cursor:text}
 @media(max-width:980px){.classic-source{padding:12px 20px 2px}}
+
+/* Pré-visualização antes de publicar (Pedro 2026-12-21) */
+.wp-topbar #preview-btn{background:#2f2f2f;border:1px solid #555;color:#fff;font-weight:600;padding:8px 14px}
+.wp-topbar #preview-btn:hover{background:#3a3a3a}
+.preview-btn-side{width:100%;margin-bottom:10px;background:#f6f7f7!important;color:#2271b1!important;border:1px solid #2271b1!important;font-weight:600}
+.preview-dialog{border:0;padding:0;width:min(1180px,96vw);height:min(92vh,1000px);max-width:96vw;max-height:92vh;border-radius:10px;overflow:hidden;color:#1d2327}
+.preview-dialog::backdrop{background:rgba(0,0,0,.65)}
+.preview-shell{display:flex;flex-direction:column;height:100%;background:#f0f0f1}
+.preview-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 14px;background:#1e1e1e;color:#fff}
+.preview-bar strong{margin-right:auto;font-size:15px}
+.preview-bar button{background:#2f2f2f;color:#fff;border:1px solid #555;border-radius:4px;padding:7px 14px;cursor:pointer;min-height:38px}
+.preview-bar button.active{background:#3858e9;border-color:#3858e9;font-weight:700}
+.preview-stage{flex:1;overflow:auto;display:flex;justify-content:center;align-items:flex-start;padding:18px}
+.preview-stage iframe{border:1px solid #c3c4c7;background:#070a18;width:100%;height:100%;min-height:100%;box-shadow:0 8px 30px rgba(0,0,0,.25);transition:width .2s}
+.preview-stage.mobile iframe{width:390px;max-width:100%}
+.preview-note-bar{padding:8px 14px;background:#fff8e5;color:#5c4400;font-size:13px;border-bottom:1px solid #e5d9ae}
 </style>
   </head>
   <body>
@@ -452,6 +468,7 @@ body.wp-edit .hint,body.wp-edit .tiny-status{color:#50575e}
             <span class="badge dirty" id="global-dirty" hidden>Alterações não salvas</span>
             <span class="save-msg ok" id="global-msg" role="status"></span>
             <span class="spacer"></span>
+            <button type="button" id="preview-btn" title="Ver como vai ficar no blog, sem salvar">👁 Pré-visualizar</button>
             <button class="publish" type="button" id="save-all">Publicar</button>
             <button class="btn" type="button" id="logout">Sair</button>
           </div>
@@ -461,6 +478,21 @@ body.wp-edit .hint,body.wp-edit .tiny-status{color:#50575e}
       </section>
     </main>
 
+
+    <dialog class="preview-dialog" id="preview-dialog" aria-label="Pré-visualização da edição">
+      <div class="preview-shell">
+        <div class="preview-bar">
+          <strong>Pré-visualização — como vai ficar no blog</strong>
+          <button type="button" id="preview-desktop" class="active">🖥 Desktop</button>
+          <button type="button" id="preview-mobile">📱 Celular</button>
+          <button type="button" id="preview-close">✕ Fechar</button>
+        </div>
+        <div class="preview-note-bar">Isto é só uma prévia das alterações atuais — nada foi salvo nem publicado ainda.</div>
+        <div class="preview-stage" id="preview-stage">
+          <iframe id="preview-frame" title="Prévia do blog" sandbox="allow-popups allow-popups-to-escape-sandbox"></iframe>
+        </div>
+      </div>
+    </dialog>
     <footer>
       <div class="wrap">
         <p class="author">Blog criado por Pedro Modolo.</p>
@@ -1548,12 +1580,118 @@ body.wp-edit .hint,body.wp-edit .tiny-status{color:#50575e}
           var side=el("div");
           var pub=el("div","classic-box");pub.appendChild(el("h3",null,"Publicar"));var inside=el("div","inside");
           inside.appendChild(el("p","hint","Edição de "+fmtDate(current.date)+" · alterações refletem no blog ao publicar."));
-          var pubBtn=el("button","btn publish-btn","Publicar / atualizar");pubBtn.type="button";pubBtn.addEventListener("click",function(){document.getElementById("save-all").click();});inside.appendChild(pubBtn);pub.appendChild(inside);side.appendChild(pub);
+          var pubBtn=el("button","btn publish-btn","Publicar / atualizar");pubBtn.type="button";pubBtn.addEventListener("click",function(){document.getElementById("save-all").click();});var prevBtn=el("button","btn preview-btn-side","👁 Pré-visualizar");prevBtn.type="button";prevBtn.title="Ver como vai ficar no blog, sem salvar";prevBtn.addEventListener("click",openPreview);inside.appendChild(prevBtn);inside.appendChild(pubBtn);pub.appendChild(inside);side.appendChild(pub);
           var meta=el("div","classic-box");meta.style.marginTop="18px";meta.appendChild(el("h3",null,"Roteiro do áudio"));var mi=el("div","inside");
           var script=textArea(current.audio_script,"script");bind(script,current,"audio_script",null,refreshGlobalDirty);mi.appendChild(field("Roteiro do áudio da edição",script));
           meta.appendChild(mi);side.appendChild(meta);
           grid.appendChild(list);grid.appendChild(main);grid.appendChild(side);wrap.appendChild(grid);editorEl.appendChild(wrap);sync();note.summary=str(note.summary);refreshGlobalDirty();
         }
+
+        /* ---------- Pré-visualização (sem salvar) ---------- */
+        function escAttr(t){return escHtml(t).replace(/"/g,"&quot;");}
+        function previewClassicHtml(html){
+          var doc=new DOMParser().parseFromString(html,"text/html");
+          var allowed={P:1,H2:1,H3:1,STRONG:1,B:1,EM:1,I:1,U:1,S:1,A:1,UL:1,OL:1,LI:1,IMG:1,FIGURE:1,FIGCAPTION:1,BLOCKQUOTE:1,BR:1,DETAILS:1,SUMMARY:1,DIV:1,SPAN:1,FONT:1,TABLE:1,COLGROUP:1,COL:1,THEAD:1,TBODY:1,TR:1,TH:1,TD:1};
+          (function clean(node){
+            Array.prototype.slice.call(node.childNodes).forEach(function(ch){
+              if(ch.nodeType===3)return;
+              if(ch.nodeType!==1||!allowed[ch.tagName]){ch.replaceWith(document.createTextNode(ch.textContent||""));return;}
+              Array.prototype.slice.call(ch.attributes).forEach(function(a){
+                var keep=(ch.tagName==="A"&&(a.name==="href"||a.name==="target"))||(ch.tagName==="IMG"&&(a.name==="src"||a.name==="alt"||a.name==="style"))||(ch.tagName==="FIGURE"&&a.name==="style")||((ch.tagName==="DETAILS"||ch.tagName==="DIV"||ch.tagName==="TABLE")&&a.name==="class")||((ch.tagName==="TABLE"||ch.tagName==="COL"||ch.tagName==="TR"||ch.tagName==="TH"||ch.tagName==="TD")&&a.name==="style")||(ch.tagName==="SPAN"&&a.name==="style")||(ch.tagName==="FONT"&&a.name==="color");
+                if(!keep)ch.removeAttribute(a.name);
+              });
+              if(ch.tagName==="DETAILS"){ch.className="accordion";ch.removeAttribute("open");}
+              if(ch.tagName==="DIV")ch.className="accordion-body";
+              if(ch.tagName==="TABLE"){ch.className="classic-table";var tw=/width:\s*(\d+(?:\.\d+)?)%/.exec(ch.getAttribute("style")||"");if(tw)ch.setAttribute("style","width:"+Math.max(20,Math.min(100,parseFloat(tw[1])))+"%");else ch.removeAttribute("style");}
+              if(ch.tagName==="COL"){var cw=/width:\s*(\d+(?:\.\d+)?)%/.exec(ch.getAttribute("style")||"");if(cw)ch.setAttribute("style","width:"+Math.max(2,Math.min(100,parseFloat(cw[1])))+"%");else ch.removeAttribute("style");}
+              if(ch.tagName==="TR"){var rh=/height:\s*(\d+)px/.exec(ch.getAttribute("style")||"");if(rh)ch.setAttribute("style","height:"+Math.max(24,Math.min(1200,parseInt(rh[1],10)))+"px");else ch.removeAttribute("style");}
+              if(ch.tagName==="TH"||ch.tagName==="TD")ch.removeAttribute("style");
+              if(ch.tagName==="SPAN"){var cm=/color:\s*(#[0-9a-fA-F]{3,8})/.exec(ch.getAttribute("style")||"");if(cm)ch.setAttribute("style","color:"+cm[1]);else ch.removeAttribute("style");}
+              if(ch.tagName==="FONT"){var fc=ch.getAttribute("color")||"";if(!/^#[0-9a-fA-F]{3,8}$/.test(fc))ch.removeAttribute("color");}
+              if(ch.tagName==="A"){var u=safeUrl(ch.getAttribute("href"));if(u){ch.setAttribute("href",u);ch.setAttribute("target","_blank");ch.setAttribute("rel","noopener");ch.setAttribute("title",u);ch.textContent="fonte";}else ch.removeAttribute("href");}
+              if(ch.tagName==="FIGURE"){var fst=ch.getAttribute("style")||"",fl=/float:\s*(left|right)/.exec(fst),fm=fst.match(/margin:\s*([^;]+)/),pxs=fm?fm[1].match(/(\d+)px/g):null,sp=pxs?Math.max.apply(null,pxs.map(function(x){return parseInt(x,10);})):16;sp=Math.max(0,Math.min(80,sp));
+                if(fl)ch.setAttribute("style","float:"+fl[1]+";max-width:60%;margin:"+(fl[1]==="left"?("4px "+sp+"px "+sp+"px 0"):("4px 0 "+sp+"px "+sp+"px")));
+                else ch.setAttribute("style","margin:0 0 14px");}
+              if(ch.tagName==="IMG"){var src=safeUrl(ch.getAttribute("src"));if(!src){ch.remove();return;}ch.setAttribute("src",src);
+                var st=ch.getAttribute("style")||"",w=/width:\s*(\d+)px/.exec(st),ml=/margin-left:\s*(0|auto)/.exec(st),mr=/margin-right:\s*(0|auto)/.exec(st),ifl=/float:\s*(left|right)/.exec(st),im=st.match(/margin:\s*([^;]+)/),ipxs=im?im[1].match(/(\d+)px/g):null,isp=ipxs?Math.max.apply(null,ipxs.map(function(x){return parseInt(x,10);})):16;isp=Math.max(0,Math.min(80,isp));
+                if(ifl&&!(ch.parentNode&&ch.parentNode.tagName==="FIGURE"))ch.setAttribute("style","max-width:60%;height:auto;display:block;float:"+ifl[1]+";"+(w?"width:"+w[1]+"px;":"")+"margin:"+(ifl[1]==="left"?("4px "+isp+"px "+isp+"px 0"):("4px 0 "+isp+"px "+isp+"px")));
+                else ch.setAttribute("style","max-width:100%;height:auto;display:block;"+(w?"width:"+w[1]+"px;":"")+"margin-left:"+(ml?ml[1]:"auto")+";margin-right:"+(mr?mr[1]:"auto"));}
+              clean(ch);
+            });
+          })(doc.body);
+          return doc.body.innerHTML;
+        }
+        function previewSummaryHtml(text){
+          text=str(text);
+          if(text.indexOf("<!--classic-->")===0)return previewClassicHtml(text.slice(14));
+          return text.split(/\n{2,}/).map(function(b){
+            var h=escHtml(b.trim()).replace(/\n/g,"<br>");
+            h=h.replace(/https?:\/\/[^\s<]+/g,function(u){return '<a href="'+u+'" target="_blank" rel="noopener" title="'+u+'">fonte</a>';});
+            return h?"<p>"+h+"</p>":"";
+          }).join("");
+        }
+        function previewImgFigure(o){
+          var img=safeUrl(o&&o.image_url);if(!img)return "";
+          var align=["left","center","right"].indexOf(o.image_align)>=0?o.image_align:"center";
+          var width=["25","50","75","100"].indexOf(String(o.image_width))>=0?String(o.image_width):"100";
+          return '<figure style="margin:0 0 14px"><img src="'+escAttr(img)+'" alt="'+escAttr(o.image_alt||o.title||"")+'" style="width:'+width+'%;max-width:100%;height:auto;object-fit:contain;display:block;margin-left:'+(align==="left"?"0":"auto")+';margin-right:'+(align==="right"?"0":"auto")+'">'
+            +(o.image_caption?'<figcaption style="font-size:.9rem;opacity:.75;text-align:center;margin-top:4px">'+escHtml(o.image_caption)+"</figcaption>":"")+"</figure>";
+        }
+        function buildPreviewHtml(){
+          var current=editions.filter(function(ed){return String(ed.id)===String(currentEditionId);})[0]||sortedEditions()[0];
+          if(!current)return "<p>Sem edição para pré-visualizar.</p>";
+          var notes=(current.notes||[]).map(function(n,i){
+            var src=safeUrl(n.source_url);
+            return '<li class="note"><div class="note-head"><span class="num">'+("0"+(i+1)).slice(-2)+'</span>'
+              +(n.theme?'<span class="badge">'+escHtml(n.theme)+"</span>":"")+"</div>"
+              +"<h2>"+escHtml(n.title)+"</h2>"+previewImgFigure(n)+previewSummaryHtml(n.summary)
+              +(n.why?"<p><strong>Por que importa:</strong> "+escHtml(n.why)+"</p>":"")
+              +(src?'<div class="source"><a href="'+escAttr(src)+'" target="_blank" rel="noopener" title="'+escAttr(n.source_name||"fonte")+'">fonte</a></div>':"")
+              +"</li>";
+          }).join("");
+          return '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+            +'<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet"><style>'
+            +'*{box-sizing:border-box}html,body{max-width:100%;overflow-x:clip}body{margin:0;color:#edf2f9;font-family:Archivo,system-ui,sans-serif;font-size:17px;line-height:1.55;background:linear-gradient(rgba(5,8,20,.72),rgba(5,8,20,.82)),url("https://br-proud-violet-aq0jmf4k.storage.c-8.us-east-1.aws.neon.tech/blogs-media/cantinho-gamer/imagens/fundo.jpg") center top/cover fixed no-repeat #070a18}'
+            +'a{color:#6db9ec}.wrap{max-width:880px;margin:0 auto;padding:0 18px}img,table{max-width:100%}'
+            +'.masthead{background:#0e1522;color:#f2f6fc;border-bottom:4px solid #b8e62e}.masthead .wrap{padding-top:26px;padding-bottom:30px}'
+            +'.brand{display:flex;gap:12px;flex-wrap:wrap;align-items:baseline;font-family:"Chakra Petch",sans-serif}.brand .name{font-size:1.55rem;font-weight:700}.brand .dot{color:#b8e62e}.brand .tag{font-family:"IBM Plex Mono",monospace;font-size:.78rem;color:#a9bad2;text-transform:uppercase;letter-spacing:.14em}'
+            +'.edition{margin-top:22px;font-family:"IBM Plex Mono",monospace;font-size:.82rem;color:#37c8e8;letter-spacing:.06em;text-transform:uppercase}'
+            +'h1{font-family:"Chakra Petch",sans-serif;font-size:clamp(1.7rem,5.2vw,2.6rem);line-height:1.14;margin:8px 0 12px;max-width:22ch}'
+            +'.notes{display:grid;gap:16px;margin:16px 0 8px;padding:0;list-style:none}.note{background:#141b28;border:1px solid #2a364a;border-radius:16px;padding:20px;min-width:0}'
+            +'.note-head{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:8px}.num{font-family:"IBM Plex Mono",monospace;font-size:.82rem;font-weight:600;color:#a3b2c7}'
+            +'.badge{font-family:"IBM Plex Mono",monospace;font-size:.74rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:3px 10px;border-radius:999px;background:#123528;color:#2fbf8f}'
+            +'.note h2{font-family:"Chakra Petch",sans-serif;font-size:1.32rem;line-height:1.25;margin:0 0 8px;font-weight:600;overflow-wrap:anywhere}'
+            +'.note p{margin:0 0 14px;color:#a3b2c7;overflow-wrap:anywhere}.note p strong{color:#edf2f9}'
+            +'.note table.classic-table{border-collapse:collapse;width:100%;max-width:100%;margin:14px 0;clear:both;table-layout:fixed}.note table.classic-table th,.note table.classic-table td{border:1px solid #2a364a;padding:5px;text-align:left;vertical-align:top;overflow-wrap:anywhere}.note table.classic-table img{max-width:100%;height:auto}'
+            +'.note details.accordion{border:1px solid #2a364a;border-radius:12px;margin:14px 0;background:rgba(255,255,255,.03);clear:both;overflow:hidden}.note details.accordion>summary{cursor:pointer;font-weight:700;padding:13px 16px;color:#edf2f9;list-style:none}.note details.accordion>.accordion-body{padding:2px 16px 12px}'
+            +'.source{display:flex;gap:8px;flex-wrap:wrap;font-size:.92rem;border-top:1px dashed #2a364a;padding-top:12px;clear:both}.source a{font-weight:600}'
+            +'.note figure{max-width:100%}.note figure[style*="float"]{max-width:60%!important}@media(max-width:640px){.note figure[style*="float"]{max-width:55%!important}.wrap{padding:0 14px}.note{padding:16px}}'
+            +'footer{margin:40px 0 0;border-top:1px solid #2a364a}footer .wrap{padding-top:24px;padding-bottom:36px}.author{font-weight:700}'
+            +'</style></head><body>'
+            +'<header class="masthead"><div class="wrap"><div class="brand"><span class="name">Cantinho Gamer<span class="dot">.</span></span><span class="tag">Jogos de PC · todo dia</span></div>'
+            +'<p class="edition">Edição de '+escHtml(brDate(current.date))+'</p><h1>'+escHtml(current.headline||"Cantinho Gamer")+'</h1>'
+            +previewImgFigure(current)+'</div></header>'
+            +'<main class="wrap"><ol class="notes">'+notes+'</ol></main>'
+            +'<footer><div class="wrap"><p class="author">Blog criado por Pedro Modolo.</p></div></footer>'
+            +'</body></html>';
+        }
+        function openPreview(){
+          var dlg=document.getElementById("preview-dialog");
+          var frame=document.getElementById("preview-frame");
+          frame.srcdoc=buildPreviewHtml();
+          if(typeof dlg.showModal==="function"){if(!dlg.open)dlg.showModal();}
+          else dlg.setAttribute("open","");
+          document.getElementById("preview-close").focus({preventScroll:true});
+        }
+        (function(){
+          var dlg=document.getElementById("preview-dialog"),stage=document.getElementById("preview-stage");
+          var bD=document.getElementById("preview-desktop"),bM=document.getElementById("preview-mobile");
+          document.getElementById("preview-btn").addEventListener("click",openPreview);
+          document.getElementById("preview-close").addEventListener("click",function(){dlg.close();});
+          bD.addEventListener("click",function(){stage.classList.remove("mobile");bD.classList.add("active");bM.classList.remove("active");});
+          bM.addEventListener("click",function(){stage.classList.add("mobile");bM.classList.add("active");bD.classList.remove("active");});
+          dlg.addEventListener("click",function(e){if(e.target===dlg)dlg.close();});
+        })();
         function loadEditions() {
           return api("/editions?blog_id=" + encodeURIComponent(BLOG_ID), { auth: true }).then(function (data) {
             var list = Array.isArray(data) ? data : (data.editions || []);
