@@ -278,6 +278,7 @@ body.wp-edit main.wrap{max-width:none;padding:0}
 .tiny-toolbar .tb-btn{display:inline-flex;align-items:center;justify-content:center;min-width:34px;color:#50575e}
 .tiny-toolbar .tb-btn svg{width:20px;height:20px;fill:currentColor;flex:none}
 .tiny-toolbar .tb-btn:hover{color:#135e96}
+.ai-btn{font-weight:700;color:#135e96!important}.ai-dialog{border:0;border-radius:14px;padding:0;width:min(680px,94vw);max-height:92vh}.ai-dialog::backdrop{background:rgba(0,0,0,.45)}.ai-shell{padding:20px;color:#1d2327;background:#fff}.ai-shell h3{margin:0 0 6px}.ai-actions{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}.ai-actions button,.ai-row button{padding:9px 13px;border:1px solid #8c8f94;border-radius:8px;background:#f6f7f7;cursor:pointer}.ai-actions button.active{background:#2271b1;color:#fff;border-color:#2271b1}.ai-shell textarea,.ai-shell select{width:100%;box-sizing:border-box;padding:10px;border:1px solid #8c8f94;border-radius:8px;font:inherit}.ai-result{white-space:pre-wrap;border:1px solid #dcdcde;border-radius:10px;padding:14px;max-height:38vh;overflow:auto;background:#fbfbfc;line-height:1.55}.ai-row{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}.ai-accept{background:#2271b1!important;color:#fff;border-color:#2271b1!important;font-weight:700}.ai-msg{min-height:1.4em}
 .tiny-toolbar .tb-sep{width:1px;height:22px;background:#dcdcde;margin:0 4px;flex:none}
 .tiny-toolbar select.tb-format{height:32px;border:1px solid #8c8f94!important;border-radius:3px;background:#fff!important;color:#1d2327!important;padding:2px 6px;font-size:13px}
 body.wp-edit .tiny-media-row{background:#fff;color:#1d2327}
@@ -1624,6 +1625,76 @@ body.wp-edit .hint,body.wp-edit .tiny-status{color:#50575e}
           [["Texto ao redor — imagem à esquerda",ICONS.imgLeft,"left"],["Imagem centralizada (sem texto ao redor)",ICONS.imgCenter,"center"],["Texto ao redor — imagem à direita",ICONS.imgRight,"right"]].forEach(function(x){var b=tbBtn(x[0],x[1]);b.addEventListener("click",function(){applyWrap(x[2]);});});
           var capBtn=tbBtn("Legenda / texto alternativo da imagem",ICONS.caption);capBtn.addEventListener("click",function(){if(!classicImg)return;var a=prompt("Texto alternativo",classicImg.alt||"");if(a!==null)classicImg.alt=a;var fig=classicImg.closest("figure");if(fig){var c=fig.querySelector("figcaption")||document.createElement("figcaption");fig.appendChild(c);var t=prompt("Legenda",c.textContent);if(t!==null)c.textContent=t;}sync();});
           row2.appendChild(ratioLabel);row2.appendChild(spaceLabel);row2.appendChild(capBtn);sep();row2.appendChild(tableBtnEl);row2.appendChild(addAccordion);sep();row2.appendChild(palette);
+
+          // Botão IA (Pedro 2026-12-21): usa empresa selecionada em Configurações
+          var aiBtn=el("button","tb-btn ai-btn","✨ IA");aiBtn.type="button";aiBtn.title="Assistente de IA: melhorar, resumir, título, continuar ou pedido livre";aiBtn.setAttribute("aria-label","Assistente de IA");
+          sep();row2.appendChild(aiBtn);
+          document.querySelectorAll(".ai-dialog").forEach(function(n){n.remove();});
+          var aiDlg=document.createElement("dialog");aiDlg.className="ai-dialog";aiDlg.setAttribute("aria-label","Assistente de IA");
+          aiDlg.innerHTML='<div class="ai-shell"><h3>✨ Assistente de IA</h3><p class="hint" data-ai-scope></p>'
+            +'<label>Empresa (a mesma de ⚙ Configurações)<select data-ai-provider><option value="gemini">Gemini (Google)</option><option value="deepseek">DeepSeek</option><option value="muse">Muse</option><option value="claude">Claude (Anthropic)</option><option value="openai">ChatGPT (OpenAI)</option></select></label>'
+            +'<div class="ai-actions">'
+            +'<button type="button" data-ai-action="melhorar">Melhorar texto</button>'
+            +'<button type="button" data-ai-action="resumir">Resumir</button>'
+            +'<button type="button" data-ai-action="titulo">Sugerir título</button>'
+            +'<button type="button" data-ai-action="continuar">Continuar escrevendo</button>'
+            +'<button type="button" data-ai-action="livre">Pedido livre</button></div>'
+            +'<label data-ai-free-wrap hidden>Seu pedido<textarea data-ai-free rows="3" placeholder="Ex.: deixe mais simples para iniciante, com exemplos"></textarea></label>'
+            +'<p class="ai-msg" data-ai-msg role="status"></p>'
+            +'<div data-ai-preview-wrap hidden><strong>Prévia da IA</strong><div class="ai-result" data-ai-result></div></div>'
+            +'<div class="ai-row"><button type="button" data-ai-close>Fechar</button><button type="button" data-ai-reject hidden>Recusar</button><button type="button" data-ai-run class="ai-accept">Gerar</button><button type="button" data-ai-accept class="ai-accept" hidden>Aceitar e aplicar</button></div></div>';
+          document.body.appendChild(aiDlg);
+          var aiAction="melhorar",aiRange=null,aiSelected="",aiResultText="";
+          function aiProvider(){var sel=aiDlg.querySelector("[data-ai-provider]");return sel.value;}
+          function aiSetAction(a){aiAction=a;aiDlg.querySelectorAll("[data-ai-action]").forEach(function(b){b.classList.toggle("active",b.dataset.aiAction===a);});aiDlg.querySelector("[data-ai-free-wrap]").hidden=a!=="livre";}
+          aiDlg.querySelectorAll("[data-ai-action]").forEach(function(b){b.addEventListener("click",function(){aiSetAction(b.dataset.aiAction);});});
+          aiDlg.querySelector("[data-ai-provider]").addEventListener("change",function(e){try{localStorage.setItem("cantinho-ai-provider",e.target.value);}catch(err){}var ps=document.getElementById("ai-provider");if(ps)ps.value=e.target.value;});
+          aiBtn.addEventListener("mousedown",function(e){e.preventDefault();
+            var sel=window.getSelection();aiRange=sel&&sel.rangeCount&&area.contains(sel.anchorNode)?sel.getRangeAt(0).cloneRange():null;
+            aiSelected=aiRange?aiRange.toString().trim():"";
+            var ps=document.getElementById("ai-provider"),saved="gemini";try{saved=localStorage.getItem("cantinho-ai-provider")||saved;}catch(err){}
+            aiDlg.querySelector("[data-ai-provider]").value=(ps&&ps.value)||saved;
+            aiDlg.querySelector("[data-ai-scope]").textContent=aiSelected?("Trabalhando no trecho selecionado ("+aiSelected.length+" caracteres). Ao aceitar, ele é substituído (título vai para o título do artigo)."):("Nenhum trecho selecionado: trabalhando no artigo inteiro como contexto. Ao aceitar, o resultado entra onde está o cursor (título vai para o título do artigo).");
+            aiDlg.querySelector("[data-ai-msg]").textContent="";aiDlg.querySelector("[data-ai-preview-wrap]").hidden=true;
+            aiDlg.querySelector("[data-ai-accept]").hidden=true;aiDlg.querySelector("[data-ai-reject]").hidden=true;aiResultText="";
+            aiSetAction("melhorar");
+            if(typeof aiDlg.showModal==="function")aiDlg.showModal();else aiDlg.setAttribute("open","");
+          });
+          aiDlg.querySelector("[data-ai-close]").addEventListener("click",function(){aiDlg.close();});
+          aiDlg.querySelector("[data-ai-reject]").addEventListener("click",function(){aiResultText="";aiDlg.querySelector("[data-ai-preview-wrap]").hidden=true;aiDlg.querySelector("[data-ai-accept]").hidden=true;aiDlg.querySelector("[data-ai-reject]").hidden=true;aiDlg.querySelector("[data-ai-msg]").textContent="Prévia recusada. Nada foi alterado.";});
+          aiDlg.querySelector("[data-ai-run]").addEventListener("click",function(){
+            var articleText=area.innerText.trim(),context=aiSelected||articleText;
+            var prompts={
+              melhorar:"Melhore o texto em português brasileiro: clareza, fluidez e gramática, mantendo o sentido, os fatos e um tom direto para leitor iniciante. Devolva só o texto melhorado, sem comentários.",
+              resumir:"Resuma o texto em português brasileiro, mantendo os pontos principais. Devolva só o resumo, sem comentários.",
+              titulo:"Sugira UM título forte e honesto em português brasileiro para este artigo de blog gamer, sem clickbait enganoso. Devolva só o título, sem aspas.",
+              continuar:"Continue escrevendo o texto em português brasileiro a partir de onde ele para, no mesmo tom, explicando termos para leitor iniciante. Devolva só a continuação, sem repetir o que já foi escrito."
+            };
+            var instruction=prompts[aiAction]||"";
+            if(aiAction==="livre"){var free=aiDlg.querySelector("[data-ai-free]").value.trim();if(!free){aiDlg.querySelector("[data-ai-msg]").textContent="Escreva seu pedido primeiro.";return;}instruction=free+" Responda em português brasileiro. Devolva só o resultado pedido, sem comentários sobre a tarefa.";}
+            if(!context&&aiAction!=="livre"){aiDlg.querySelector("[data-ai-msg]").textContent="Escreva ou selecione um texto primeiro.";return;}
+            var runBtn=aiDlg.querySelector("[data-ai-run]");runBtn.disabled=true;
+            aiDlg.querySelector("[data-ai-msg]").textContent="Gerando com "+aiDlg.querySelector("[data-ai-provider]").selectedOptions[0].textContent+"…";
+            api("/ai-assist",{method:"POST",auth:true,body:{provider:aiProvider(),prompt:instruction,text:("Título atual do artigo: "+str(note.title)+"\n\n"+context).slice(0,30000)}}).then(function(data){
+              runBtn.disabled=false;aiResultText=str(data.text).trim();
+              aiDlg.querySelector("[data-ai-result]").textContent=aiResultText;
+              aiDlg.querySelector("[data-ai-preview-wrap]").hidden=false;
+              aiDlg.querySelector("[data-ai-accept]").hidden=false;aiDlg.querySelector("[data-ai-reject]").hidden=false;
+              aiDlg.querySelector("[data-ai-msg]").textContent="Confira a prévia: Aceitar aplica, Recusar descarta.";
+            },function(err){runBtn.disabled=false;if(!handleAuthError(err))aiDlg.querySelector("[data-ai-msg]").textContent=friendlyError(err);});
+          });
+          aiDlg.querySelector("[data-ai-accept]").addEventListener("click",function(){
+            if(!aiResultText)return;
+            if(aiAction==="titulo"){title.value=aiResultText.replace(/^["“]|["”]$/g,"");title.dispatchEvent(new Event("input",{bubbles:true}));}
+            else{
+              area.focus();var sel=window.getSelection();
+              if(aiRange&&area.contains(aiRange.commonAncestorContainer)){sel.removeAllRanges();sel.addRange(aiRange);}
+              else{var r=document.createRange();r.selectNodeContents(area);r.collapse(false);sel.removeAllRanges();sel.addRange(r);}
+              var html=aiResultText.split(/\n{2,}/).map(function(b){return "<p>"+escHtml(b.trim()).replace(/\n/g,"<br>")+"</p>";}).join("");
+              document.execCommand("insertHTML",false,html);sync();
+            }
+            aiDlg.close();
+          });
           editor.appendChild(toolbar);editor.appendChild(area);
           if(safeUrl(note.source_url)){var sourceFoot=el("div","classic-source");var sourceA=el("a",null,"fonte");sourceA.href=safeUrl(note.source_url);sourceA.target="_blank";sourceA.rel="noopener";sourceA.title=str(note.source_name)||"fonte";sourceA.setAttribute("aria-label","fonte: "+(str(note.source_name)||"abrir em nova aba"));sourceFoot.appendChild(sourceA);editor.appendChild(sourceFoot);}
           var statusBar=el("div","tiny-status");var status=el("span",null,"");statusBar.appendChild(status);statusBar.appendChild(el("span",null,"Arraste as bordas da imagem ou das linhas/colunas da tabela para redimensionar"));editor.appendChild(statusBar);main.appendChild(editor);
@@ -1789,7 +1860,8 @@ body.wp-edit .hint,body.wp-edit .tiny-status{color:#50575e}
               if (!handleAuthError(err)) status.textContent = "Não foi possível verificar agora.";
             });
           }
-          providerSel.addEventListener("change", function () { input.value = ""; msg.textContent = ""; renderStatus(); });
+          try{var savedProvider=localStorage.getItem("cantinho-ai-provider");if(savedProvider&&providerSel.querySelector('option[value="'+savedProvider+'"]'))providerSel.value=savedProvider;}catch(e){}
+          providerSel.addEventListener("change", function () { try{localStorage.setItem("cantinho-ai-provider",providerSel.value);}catch(e){} input.value = ""; msg.textContent = ""; renderStatus(); });
           document.getElementById("settings-btn").addEventListener("click", function () {
             input.value = ""; msg.textContent = "";
             if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
