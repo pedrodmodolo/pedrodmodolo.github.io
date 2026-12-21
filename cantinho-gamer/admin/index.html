@@ -1705,6 +1705,53 @@ body.wp-edit .hint,body.wp-edit .tiny-status{color:#50575e}
           var meta=el("div","classic-box");meta.style.marginTop="18px";meta.appendChild(el("h3",null,"Roteiro do áudio"));var mi=el("div","inside");
           var script=textArea(current.audio_script,"script");bind(script,current,"audio_script",null,refreshGlobalDirty);mi.appendChild(field("Roteiro do áudio da edição",script));
           meta.appendChild(mi);side.appendChild(meta);
+          // Campo IA abaixo do roteiro: texto ou microfone (Pedro 2026-12-21)
+          var aiBox=el("div","classic-box");aiBox.style.marginTop="18px";aiBox.appendChild(el("h3",null,"✨ Pedir para a IA"));
+          var aiInside=el("div","inside");
+          aiInside.appendChild(el("p","hint","Digite ou fale o pedido. Usa a empresa escolhida em ⚙ Configurações e o artigo atual como contexto."));
+          var aiInput=document.createElement("textarea");aiInput.rows=4;aiInput.placeholder="Ex.: melhore o roteiro, sugira um título, continue o artigo…";aiInput.setAttribute("aria-label","Pedido para a IA, texto");
+          aiInput.style.cssText="width:100%;box-sizing:border-box;padding:10px;border:1px solid #8c8f94;border-radius:8px;font:inherit";
+          aiInside.appendChild(aiInput);
+          var aiBtnRow=el("div");aiBtnRow.style.cssText="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap";
+          var micBtn=el("button","btn","🎤 Falar");micBtn.type="button";micBtn.title="Ditar o pedido pelo microfone";
+          var sendBtn=el("button","btn publish-btn","Enviar para a IA");sendBtn.type="button";
+          aiBtnRow.appendChild(micBtn);aiBtnRow.appendChild(sendBtn);aiInside.appendChild(aiBtnRow);
+          var aiMsg=el("p","hint","");aiMsg.setAttribute("role","status");aiInside.appendChild(aiMsg);
+          var aiOut=el("div","ai-result");aiOut.hidden=true;aiInside.appendChild(aiOut);
+          var aiApplyRow=el("div");aiApplyRow.style.cssText="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap";aiApplyRow.hidden=true;
+          var toArticle=el("button","btn","Inserir no artigo");toArticle.type="button";
+          var toScript=el("button","btn","Inserir no roteiro");toScript.type="button";
+          var aiReject=el("button","btn","Recusar");aiReject.type="button";
+          aiApplyRow.appendChild(toArticle);aiApplyRow.appendChild(toScript);aiApplyRow.appendChild(aiReject);aiInside.appendChild(aiApplyRow);
+          var aiPanelResult="";
+          var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+          if(!SR){micBtn.disabled=true;micBtn.title="Microfone não suportado neste navegador — digite o pedido";aiMsg.textContent="Microfone não suportado neste navegador; digite o pedido.";}
+          else{
+            var rec=null,recording=false;
+            micBtn.addEventListener("click",function(){
+              if(recording&&rec){rec.stop();return;}
+              rec=new SR();rec.lang="pt-BR";rec.interimResults=true;rec.continuous=false;
+              var base=aiInput.value?aiInput.value.replace(/\s+$/,"")+" ":"";
+              rec.onresult=function(e){var t="";for(var i=0;i<e.results.length;i++)t+=e.results[i][0].transcript;aiInput.value=base+t;};
+              rec.onend=function(){recording=false;micBtn.textContent="🎤 Falar";};
+              rec.onerror=function(e){recording=false;micBtn.textContent="🎤 Falar";aiMsg.textContent="Não consegui ouvir ("+(e.error||"erro")+"). Confira a permissão do microfone ou digite.";};
+              try{rec.start();recording=true;micBtn.textContent="⏹ Parar";aiMsg.textContent="Ouvindo… fale o pedido.";}catch(e){aiMsg.textContent="Não consegui abrir o microfone. Digite o pedido.";}
+            });
+          }
+          sendBtn.addEventListener("click",function(){
+            var ask=aiInput.value.trim();if(!ask){aiMsg.textContent="Digite ou fale o pedido primeiro.";aiInput.focus();return;}
+            var ps=document.getElementById("ai-provider"),provider="gemini";try{provider=localStorage.getItem("cantinho-ai-provider")||provider;}catch(e){}if(ps&&ps.value)provider=ps.value;
+            sendBtn.disabled=true;aiMsg.textContent="Gerando…";
+            var context=("Título do artigo: "+str(note.title)+"\n\nArtigo:\n"+area.innerText.trim()+"\n\nRoteiro do áudio:\n"+script.value).slice(0,30000);
+            api("/ai-assist",{method:"POST",auth:true,body:{provider:provider,prompt:ask+" Responda em português brasileiro. Devolva só o resultado pedido, sem comentários sobre a tarefa.",text:context}}).then(function(data){
+              sendBtn.disabled=false;aiPanelResult=str(data.text).trim();aiOut.textContent=aiPanelResult;aiOut.hidden=false;aiApplyRow.hidden=false;
+              aiMsg.textContent="Confira a prévia e escolha onde inserir, ou recuse.";
+            },function(err){sendBtn.disabled=false;if(!handleAuthError(err))aiMsg.textContent=friendlyError(err);});
+          });
+          toArticle.addEventListener("click",function(){if(!aiPanelResult)return;area.focus();var sel=window.getSelection(),r=document.createRange();r.selectNodeContents(area);r.collapse(false);sel.removeAllRanges();sel.addRange(r);document.execCommand("insertHTML",false,aiPanelResult.split(/\n{2,}/).map(function(b){return "<p>"+escHtml(b.trim()).replace(/\n/g,"<br>")+"</p>";}).join(""));sync();aiMsg.textContent="Inserido no fim do artigo.";});
+          toScript.addEventListener("click",function(){if(!aiPanelResult)return;script.value=(script.value?script.value.replace(/\s+$/,"")+"\n\n":"")+aiPanelResult;script.dispatchEvent(new Event("input",{bubbles:true}));aiMsg.textContent="Inserido no fim do roteiro do áudio.";});
+          aiReject.addEventListener("click",function(){aiPanelResult="";aiOut.hidden=true;aiApplyRow.hidden=true;aiMsg.textContent="Prévia recusada. Nada foi alterado.";});
+          aiBox.appendChild(aiInside);side.appendChild(aiBox);
           grid.appendChild(list);grid.appendChild(main);grid.appendChild(side);wrap.appendChild(grid);editorEl.appendChild(wrap);sync();note.summary=str(note.summary);refreshGlobalDirty();
         }
 
