@@ -289,7 +289,8 @@ body.wp-edit .tiny-toolbar .tb-btn:hover{color:#135e96!important;background:#fff
 .img-resize-handle{position:absolute;width:14px;height:14px;background:#fff;border:2px solid #2271b1;border-radius:2px;pointer-events:auto;touch-action:none;box-sizing:border-box}
 .img-resize-handle[data-dir=nw]{left:-8px;top:-8px;cursor:nwse-resize}.img-resize-handle[data-dir=n]{left:calc(50% - 7px);top:-8px;cursor:ns-resize}.img-resize-handle[data-dir=ne]{right:-8px;top:-8px;cursor:nesw-resize}.img-resize-handle[data-dir=e]{right:-8px;top:calc(50% - 7px);cursor:ew-resize}.img-resize-handle[data-dir=se]{right:-8px;bottom:-8px;cursor:nwse-resize}.img-resize-handle[data-dir=s]{left:calc(50% - 7px);bottom:-8px;cursor:ns-resize}.img-resize-handle[data-dir=sw]{left:-8px;bottom:-8px;cursor:nesw-resize}.img-resize-handle[data-dir=w]{left:-8px;top:calc(50% - 7px);cursor:ew-resize}
 .keep-ratio{display:inline-flex;gap:6px;align-items:center;font-size:13px;color:#1d2327}
-.img-space{display:inline-flex;gap:6px;align-items:center;font-size:13px;color:#1d2327}.img-space input{width:64px!important;padding:5px 7px!important}.tiny-area details.accordion{border:1px solid #dcdcde;border-radius:6px;margin:14px 0;background:#fbfbfc;clear:both}.tiny-area details.accordion>summary{cursor:pointer;font-weight:700;padding:12px 16px;color:#1d2327}.tiny-area details.accordion>.accordion-body{padding:2px 16px 12px}.tiny-area figure{margin:0 0 14px}.tiny-area figure img{display:block;max-width:100%}.tiny-area::after{content:"";display:block;clear:both}
+.img-space{display:inline-flex;gap:6px;align-items:center;font-size:13px;color:#1d2327}.img-space input{width:64px!important;padding:5px 7px!important}.link-dialog{border:1px solid #c3c4c7;border-radius:6px;padding:16px;max-width:420px;width:92vw;color:#1d2327}.link-dialog label{display:block;margin:10px 0}.link-dialog input[type=url]{width:100%;padding:8px}.link-dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}.color-palette{display:inline-flex;gap:3px;align-items:center}.color-palette button{width:22px!important;min-width:22px!important;height:22px;min-height:22px!important;border:1px solid #c3c4c7!important;border-radius:50%!important;padding:0!important;cursor:pointer}.color-palette input[type=color]{width:30px;height:28px;padding:0;border:0;background:none;cursor:pointer}
+.tiny-area details.accordion{border:1px solid #dcdcde;border-radius:6px;margin:14px 0;background:#fbfbfc;clear:both}.tiny-area details.accordion>summary{cursor:pointer;font-weight:700;padding:12px 16px;color:#1d2327}.tiny-area details.accordion>.accordion-body{padding:2px 16px 12px}.tiny-area figure{margin:0 0 14px}.tiny-area figure img{display:block;max-width:100%}.tiny-area::after{content:"";display:block;clear:both}
 .tiny-status{border-top:1px solid #dcdcde;padding:7px 12px;color:#646970;font-size:12px;display:flex;justify-content:space-between}
 .publish-btn{background:#2271b1!important;color:#fff!important;border-color:#2271b1!important;width:100%;font-weight:600}
 @media(max-width:980px){.classic-grid{grid-template-columns:1fr}.tiny-area{padding:20px;min-height:480px}.classic-wrap{padding:10px}}
@@ -1191,8 +1192,31 @@ body.wp-edit .hint,body.wp-edit .tiny-status{color:#50575e}
           cmd("Negrito (Ctrl+B)",ICONS.bold,"bold");cmd("Itálico (Ctrl+I)",ICONS.italic,"italic");sep();
           cmd("Lista com marcadores",ICONS.ul,"insertUnorderedList");cmd("Lista numerada",ICONS.ol,"insertOrderedList");cmd("Citação",ICONS.quote,"formatBlock","blockquote");sep();
           cmd("Alinhar à esquerda",ICONS.left,"justifyLeft");cmd("Centralizar",ICONS.center,"justifyCenter");cmd("Alinhar à direita",ICONS.right,"justifyRight");sep();
-          var link=tbBtn("Inserir/editar link",ICONS.link);link.addEventListener("mousedown",function(e){e.preventDefault();var u=prompt("Endereço do link");if(u){area.focus();document.execCommand("createLink",false,u);sync();}});
+          var link=tbBtn("Inserir/editar link",ICONS.link);
+          var linkDlg=document.createElement("dialog");linkDlg.className="link-dialog";
+          linkDlg.innerHTML='<form method="dialog"><h3>Inserir/editar link</h3><label>Endereço do link<input type="url" name="url" placeholder="https://..." required></label><label><input type="checkbox" name="newpage"> Abrir em nova página</label><p class="hint">Desmarcado: abre na própria página.</p><div class="row"><button value="cancel" formnovalidate>Cancelar</button><button value="ok" class="btn">Aplicar link</button></div></form>';
+          editor.appendChild(linkDlg);
+          var savedRange=null;
+          link.addEventListener("mousedown",function(e){e.preventDefault();var sel=window.getSelection();savedRange=sel&&sel.rangeCount?sel.getRangeAt(0).cloneRange():null;
+            var node=sel&&sel.anchorNode,anchor=node&&(node.nodeType===1?node:node.parentElement);anchor=anchor&&anchor.closest?anchor.closest("a"):null;
+            linkDlg.querySelector('[name=url]').value=anchor?anchor.getAttribute("href")||"":"";
+            linkDlg.querySelector('[name=newpage]').checked=anchor?anchor.target==="_blank":true;
+            if(typeof linkDlg.showModal==="function")linkDlg.showModal();});
+          linkDlg.addEventListener("close",function(){if(linkDlg.returnValue!=="ok")return;
+            var u=linkDlg.querySelector('[name=url]').value.trim();if(!u)return;
+            var newPage=linkDlg.querySelector('[name=newpage]').checked;
+            area.focus();var sel=window.getSelection();if(savedRange){sel.removeAllRanges();sel.addRange(savedRange);}
+            document.execCommand("createLink",false,u);
+            var node=sel.anchorNode,anchor=node&&(node.nodeType===1?node:node.parentElement);anchor=anchor&&anchor.closest?anchor.closest("a"):null;
+            if(!anchor&&savedRange){var common=savedRange.commonAncestorContainer;anchor=common.querySelector?common.querySelector('a[href="'+u.replace(/"/g,'')+'"]'):null;}
+            if(anchor){if(newPage){anchor.target="_blank";anchor.rel="noopener";}else{anchor.removeAttribute("target");anchor.removeAttribute("rel");}}
+            sync();});
           sep();
+          var palette=el("span","color-palette");palette.title="Cor da fonte";
+          ["#1d2327","#d63638","#dba617","#00a32a","#2271b1","#8c3bdb","#ffffff"].forEach(function(c){var sw=document.createElement("button");sw.type="button";sw.title="Cor da fonte "+c;sw.setAttribute("aria-label","Cor da fonte "+c);sw.style.background=c;sw.addEventListener("mousedown",function(e){e.preventDefault();area.focus();document.execCommand("styleWithCSS",false,true);document.execCommand("foreColor",false,c);sync();});palette.appendChild(sw);});
+          var colorInput=document.createElement("input");colorInput.type="color";colorInput.value="#2271b1";colorInput.title="Escolher outra cor da fonte";colorInput.setAttribute("aria-label","Escolher outra cor da fonte");
+          colorInput.addEventListener("input",function(){area.focus();document.execCommand("styleWithCSS",false,true);document.execCommand("foreColor",false,colorInput.value);sync();});
+          palette.appendChild(colorInput);toolbar.appendChild(palette);sep();
           cmd("Sublinhado (Ctrl+U)",ICONS.underline,"underline");cmd("Tachado",ICONS.strike,"strikeThrough");
           cmd("Limpar formatação",ICONS.eraser,"removeFormat");cmd("Desfazer (Ctrl+Z)",ICONS.undo,"undo");cmd("Refazer (Ctrl+Y)",ICONS.redo,"redo");sep();
           function imgWrapEl(){return classicImg?(classicImg.closest("figure")||classicImg):null;}
