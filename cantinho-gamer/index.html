@@ -209,6 +209,7 @@
       .note h2 a:hover { text-decoration: underline; text-underline-offset: 3px; }
       .note p { margin: 0 0 14px; color: var(--muted); }
       .note p strong { color: var(--ink); }
+      .note details.accordion,.hist-note details.accordion{border:1px solid var(--line);border-radius:12px;margin:14px 0;background:rgba(255,255,255,.03);clear:both;overflow:hidden}.note details.accordion>summary,.hist-note details.accordion>summary{cursor:pointer;font-weight:700;padding:13px 16px;color:var(--ink);list-style:none}.note details.accordion>summary::-webkit-details-marker,.hist-note details.accordion>summary::-webkit-details-marker{display:none}.note details.accordion>summary::after,.hist-note details.accordion>summary::after{content:'▾';float:right}.note details.accordion[open]>summary::after,.hist-note details.accordion[open]>summary::after{transform:rotate(180deg)}.note details.accordion>.accordion-body,.hist-note details.accordion>.accordion-body{padding:2px 16px 12px}
       .glossary-wrap { margin: 18px 0; }
       .glossary-wrap h3 { font-family: "Chakra Petch", sans-serif; font-size: 1.2rem; margin: 0 0 6px; scroll-margin-top: 16px; }
       .glossary-intro { margin-bottom: 12px !important; }
@@ -695,15 +696,17 @@ function glossaryEntry(block){
 
 function classicHtml(html){
   var doc=new DOMParser().parseFromString(html,'text/html');
-  var allowed={P:1,H2:1,H3:1,STRONG:1,B:1,EM:1,I:1,U:1,S:1,A:1,UL:1,OL:1,LI:1,IMG:1,FIGURE:1,FIGCAPTION:1,BLOCKQUOTE:1,BR:1};
+  var allowed={P:1,H2:1,H3:1,STRONG:1,B:1,EM:1,I:1,U:1,S:1,A:1,UL:1,OL:1,LI:1,IMG:1,FIGURE:1,FIGCAPTION:1,BLOCKQUOTE:1,BR:1,DETAILS:1,SUMMARY:1,DIV:1};
   function clean(node){
     Array.prototype.slice.call(node.childNodes).forEach(function(ch){
       if(ch.nodeType===3)return;
       if(ch.nodeType!==1||!allowed[ch.tagName]){ch.replaceWith(document.createTextNode(ch.textContent||''));return;}
       Array.prototype.slice.call(ch.attributes).forEach(function(a){
-        var keep=(ch.tagName==='A'&&a.name==='href')||(ch.tagName==='IMG'&&(a.name==='src'||a.name==='alt'||a.name==='style'))||(ch.tagName==='FIGURE'&&a.name==='style');
+        var keep=(ch.tagName==='A'&&a.name==='href')||(ch.tagName==='IMG'&&(a.name==='src'||a.name==='alt'||a.name==='style'))||(ch.tagName==='FIGURE'&&a.name==='style')||((ch.tagName==='DETAILS'||ch.tagName==='DIV')&&a.name==='class');
         if(!keep)ch.removeAttribute(a.name);
       });
+      if(ch.tagName==='DETAILS'){ch.className='accordion';ch.removeAttribute('open');}
+      if(ch.tagName==='DIV'){ch.className='accordion-body';}
       if(ch.tagName==='A'){var u=safeUrl(ch.getAttribute('href'));if(u){ch.setAttribute('href',u);ch.setAttribute('target','_blank');ch.setAttribute('rel','noopener');ch.textContent='fonte';}else ch.removeAttribute('href');}
       if(ch.tagName==='FIGURE'){var fst=ch.getAttribute('style')||'',fl=/float:\s*(left|right)/.exec(fst),fm=fst.match(/margin:\s*([^;]+)/),pxs=fm?fm[1].match(/(\d+)px/g):null,sp=pxs?Math.max.apply(null,pxs.map(function(x){return parseInt(x,10);})):16;sp=Math.max(0,Math.min(80,sp));
         if(fl)ch.setAttribute('style','float:'+fl[1]+';max-width:60%;margin:'+(fl[1]==='left'?('4px '+sp+'px '+sp+'px 0'):('4px 0 '+sp+'px '+sp+'px')));
