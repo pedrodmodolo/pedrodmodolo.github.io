@@ -80,6 +80,17 @@
       a { color: var(--steam); }
       .wrap { max-width: 880px; margin: 0 auto; padding: 0 18px; }
 
+      /* Contenção responsiva: URL longa/imagem nunca estoura a largura */
+      html, body { max-width: 100%; overflow-x: clip; }
+      img, video, audio, table { max-width: 100%; }
+      .wrap, .note, .hist-note, .edition-block, .audio-card { min-width: 0; max-width: 100%; }
+      .notes, .hist-notes { grid-template-columns: minmax(0, 1fr); }
+      .note p, .hist-note p, .note h2, .hist-note h3, .source a { overflow-wrap: anywhere; word-break: break-word; }
+      .edition-img, .note-img, .hist-img, .hist-note-img { max-width: 100%; height: auto; object-fit: contain; }
+      .glossary-wrap { max-width: 100%; overflow-x: auto; }
+      .glossary-table { max-width: 100%; }
+      .glossary-table td { overflow-wrap: anywhere; word-break: break-word; }
+      .glossary-table img { max-width: 100%; height: auto; }
       /* Masthead */
       .masthead {
         background: var(--hero-bg);
@@ -198,6 +209,22 @@
       .note h2 a:hover { text-decoration: underline; text-underline-offset: 3px; }
       .note p { margin: 0 0 14px; color: var(--muted); }
       .note p strong { color: var(--ink); }
+      .glossary-wrap { margin: 18px 0; }
+      .glossary-wrap h3 { font-family: "Chakra Petch", sans-serif; font-size: 1.2rem; margin: 0 0 6px; scroll-margin-top: 16px; }
+      .glossary-intro { margin-bottom: 12px !important; }
+      .glossary-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+      .glossary-table th, .glossary-table td { border: 1px solid var(--line); padding: 10px; vertical-align: top; }
+      .glossary-table th { background: var(--surface-2); color: var(--ink); text-align: left; font-size: .92rem; }
+      .glossary-table th:first-child, .glossary-table td:first-child { width: 42%; }
+      .glossary-table figure { margin: 0; }
+      .glossary-table img { display: block; width: 100%; max-height: 200px; object-fit: contain; border-radius: 10px; background: var(--surface-2); }
+      .glossary-table figcaption { color: var(--muted); font-size: .76rem; line-height: 1.35; margin-top: 6px; overflow-wrap: anywhere; }
+      .glossary-term { color: var(--ink); font-weight: 700; margin-bottom: 4px; }
+      .glossary-meaning { color: var(--muted); margin: 0 !important; }
+      @media (max-width: 480px) {
+        .glossary-table th, .glossary-table td { padding: 8px; }
+        .glossary-table img { max-height: 160px; }
+      }
       .source {
         display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
         font-size: 0.92rem; border-top: 1px dashed var(--line); padding-top: 12px;
@@ -608,6 +635,53 @@ function longDate(d){var p=d.split('-');var dt=new Date(Date.UTC(+p[0],+p[1]-1,+
   return dt.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});}
 function paras(text){return String(text||'').split(/\n{2,}/).map(function(t){return t.trim();}).filter(Boolean)
   .map(function(t){return '<p>'+esc(t)+'</p>';}).join('');}
+// Conteúdo estruturado controlado (Glossário Once Human): o texto continua
+// escapado; só viram tabela linhas no formato estrito termo — significado.
+// Imagem: <URL do bucket Neon do Cantinho> (fonte da imagem: crédito).
+// Qualquer desvio cai no parágrafo comum de paras().
+var GLOSSARY_IMG=/^https:\/\/br-proud-violet-aq0jmf4k\.storage\.c-8\.us-east-1\.aws\.neon\.tech\/blogs-media\/cantinho-gamer\/imagens\/\d{4}-\d{2}-\d{2}-glossario-[a-z0-9-]+\.jpg$/;
+function glossaryEntry(block){
+  var m=/^(.{1,80}?) — ([\s\S]+)\. Imagem: (\S+) \(fonte da imagem: ([\s\S]+)\)$/.exec(block);
+  if(!m||!GLOSSARY_IMG.test(m[3]))return null;
+  var credit=m[4].trim(), creditUrl='', label=credit;
+  var cm=/^(.*?)\s*—\s*(https?:\/\/\S+)$/.exec(credit);
+  if(cm){label=cm[1].trim();creditUrl=safeUrl(cm[2]);}
+  else if(/^https?:\/\/\S+$/.test(credit)){creditUrl=safeUrl(credit);label=credit;}
+  var creditHtml=creditUrl?'<a href="'+esc(creditUrl)+'" target="_blank" rel="noopener">'+esc(label)+' ↗</a>':esc(label);
+  return '<tr><td><figure><img src="'+esc(m[3])+'" alt="'+esc(m[1].trim())+'" loading="lazy">'
+    +'<figcaption>Fonte da imagem: '+creditHtml+'</figcaption></figure></td>'
+    +'<td><div class="glossary-term">'+esc(m[1].trim())+'</div>'
+    +'<p class="glossary-meaning">'+esc(m[2].trim())+'.</p></td></tr>';
+}
+function summaryHtml(text,date){
+  var blocks=String(text||'').split(/\n{2,}/).map(function(t){return t.trim();}).filter(Boolean);
+  var start=-1;
+  for(var i=0;i<blocks.length;i++){if(/^Glossário\s+—\s+/.test(blocks[i])){start=i;break;}}
+  if(start<0){
+    return blocks.map(function(b){
+      var html=esc(b);
+      if(date&&b.indexOf('no Glossário no fim do artigo 5')>-1){
+        html=html.replace('Glossário','<a href="#glossario-'+esc(date)+'">Glossário</a>');
+      }
+      return '<p>'+html+'</p>';
+    }).join('');
+  }
+  var rows=[],end=start+1;
+  while(end<blocks.length){
+    var row=glossaryEntry(blocks[end]);
+    if(!row)break;
+    rows.push(row);end++;
+  }
+  if(rows.length<10)return paras(text);
+  var intro=blocks[start].replace(/^Glossário\s+—\s+/,'');
+  return paras(blocks.slice(0,start).join('\n\n'))
+    +'<section class="glossary-wrap" aria-labelledby="glossario-'+esc(date||'')+'">'
+    +'<h3 id="glossario-'+esc(date||'')+'">Glossário</h3>'
+    +'<p class="glossary-intro">'+esc(intro)+'</p>'
+    +'<table class="glossary-table"><thead><tr><th scope="col">Imagem</th><th scope="col">Significado</th></tr></thead><tbody>'
+    +rows.join('')+'</tbody></table></section>'
+    +paras(blocks.slice(end).join('\n\n'));
+}
 function shareRow(title,id){
   var url=PAGE+'#'+id, text=title+' — Cantinho Gamer';
   return '<div class="share-row"><span class="share-label">Compartilhar</span>'
@@ -624,7 +698,7 @@ function noteHtml(n,date,hist){
   return '<li class="'+(hist?'hist-note':'note')+'" id="'+id+'" data-search-item data-theme="'+slug(n.theme)+'">'
     +head+title
     +(img?'<img class="edition-img" src="'+esc(img)+'" alt="'+esc(n.title)+'" loading="lazy">':'')
-    +paras(n.summary)
+    +summaryHtml(n.summary,date)
     +(n.why?'<p><strong>Por que importa:</strong> '+esc(n.why)+'</p>':'')
     +(src?'<div class="source"><span class="label">Fonte:</span> <a href="'+esc(src)+'" target="_blank" rel="noopener">'+esc(n.source_name||src)+' ↗</a></div>':'')
     +shareRow(n.title||'',id)+'</li>';
