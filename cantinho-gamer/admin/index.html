@@ -1615,12 +1615,22 @@ body.wp-edit .hint,body.wp-edit .tiny-status{color:#50575e}
           colorInput.addEventListener("change",function(){saveRecent(colorInput.value);});
           palette.appendChild(colorInput);palette.appendChild(recentBox);renderRecent();
           function imgWrapEl(){return classicImg?(classicImg.closest("figure")||classicImg):null;}
-          function spacePx(){var v=parseInt(spaceInput.value,10);if(isNaN(v))v=16;v=Math.max(0,Math.min(80,v));spaceInput.value=v;return v;}
+          function spacePx(){var v=parseInt(spaceInput.value,10);if(isNaN(v))return 16;return Math.max(0,Math.min(80,v));}
+          function keepImgSelected(){if(classicImg&&document.body.contains(classicImg)){classicImg.classList.add("selected");requestAnimationFrame(placeResizeOverlay);}}
           function applyWrap(side){var w=imgWrapEl();if(!w)return;var px=spacePx();
             if(side==="center"){w.style.float="none";w.style.clear="both";w.style.margin="0 auto 14px";w.style.maxWidth="100%";classicImg.style.display="block";classicImg.style.marginLeft="auto";classicImg.style.marginRight="auto";}
             else{w.style.float=side;w.style.clear="none";w.style.maxWidth="60%";w.style.margin=side==="left"?("4px "+px+"px "+px+"px 0"):("4px 0 "+px+"px "+px+"px");classicImg.style.display="block";classicImg.style.marginLeft="0";classicImg.style.marginRight="0";}
             sync();requestAnimationFrame(placeResizeOverlay);}
-          spaceInput.addEventListener("input",function(){var w=imgWrapEl();if(w&&(w.style.float==="left"||w.style.float==="right"))applyWrap(w.style.float);});
+          // Pedro 2026-12-21: alterar 13/14/15 sem desmarcar a seleção; ajuste online
+          spaceInput.addEventListener("focus",function(){keepImgSelected();spaceInput.select();});
+          spaceInput.addEventListener("input",function(){
+            if(spaceInput.value==="")return; // digitando: não reescrever nem perder a seleção
+            var w=imgWrapEl();
+            if(w&&(w.style.float==="left"||w.style.float==="right"))applyWrap(w.style.float);
+            keepImgSelected();
+            if(document.activeElement!==spaceInput)spaceInput.focus();
+          });
+          spaceInput.addEventListener("change",function(){spaceInput.value=spacePx();keepImgSelected();});
           currentRow=row2;row2.appendChild(addImg);row2.appendChild(file);sep();
           [["Texto ao redor — imagem à esquerda",ICONS.imgLeft,"left"],["Imagem centralizada (sem texto ao redor)",ICONS.imgCenter,"center"],["Texto ao redor — imagem à direita",ICONS.imgRight,"right"]].forEach(function(x){var b=tbBtn(x[0],x[1]);b.addEventListener("click",function(){applyWrap(x[2]);});});
           var capBtn=tbBtn("Legenda / texto alternativo da imagem",ICONS.caption);capBtn.addEventListener("click",function(){if(!classicImg)return;var a=prompt("Texto alternativo",classicImg.alt||"");if(a!==null)classicImg.alt=a;var fig=classicImg.closest("figure");if(fig){var c=fig.querySelector("figcaption")||document.createElement("figcaption");fig.appendChild(c);var t=prompt("Legenda",c.textContent);if(t!==null)c.textContent=t;}sync();});
