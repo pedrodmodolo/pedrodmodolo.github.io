@@ -503,12 +503,20 @@ body.wp-edit .hint,body.wp-edit .tiny-status{color:#50575e}
         <div class="preview-bar"><strong>⚙ Configurações</strong><span style="flex:1"></span>
           <button type="button" id="settings-close">✕ Fechar</button></div>
         <div style="padding:20px">
-          <h3 style="margin-top:0">Inteligência artificial (Gemini do Google)</h3>
+          <h3 style="margin-top:0">Inteligência artificial</h3>
+          <label for="ai-provider" style="display:block;margin:14px 0 6px;font-weight:600">Empresa</label>
+          <select id="ai-provider" style="width:100%;box-sizing:border-box;padding:12px;border-radius:10px;font-size:16px">
+            <option value="gemini">Gemini (Google)</option>
+            <option value="deepseek">DeepSeek</option>
+            <option value="muse">Muse</option>
+            <option value="claude">Claude (Anthropic)</option>
+            <option value="openai">ChatGPT (OpenAI)</option>
+          </select>
           <p id="gemini-status">Verificando se já existe uma chave guardada…</p>
-          <label for="gemini-key-input" style="display:block;margin:14px 0 6px;font-weight:600">Chave de API do Gemini</label>
+          <label for="gemini-key-input" id="ai-key-label" style="display:block;margin:14px 0 6px;font-weight:600">Chave de API do Gemini</label>
           <input id="gemini-key-input" type="password" autocomplete="off" placeholder="Cole a chave aqui"
                  style="width:100%;box-sizing:border-box;padding:12px;border-radius:10px;font-size:16px">
-          <p style="line-height:1.5">A chave fica guardada só no servidor do blog (Neon), nunca aparece na página pública nem é mostrada de novo aqui. Para trocar, cole uma chave nova e salve.</p>
+          <p style="line-height:1.5">Cada empresa tem sua chave própria, guardada só no servidor do blog (Neon), nunca na página pública nem mostrada de novo aqui. Para trocar, cole uma chave nova e salve.</p>
           <button type="button" id="gemini-key-save" class="btn publish-btn">Salvar chave</button>
           <p id="gemini-msg" role="status" style="line-height:1.5"></p>
         </div>
@@ -1756,22 +1764,32 @@ body.wp-edit .hint,body.wp-edit .tiny-status{color:#50575e}
 
         /* ---------- salvar tudo ---------- */
 
-        /* ---------- Configurações: chave Gemini (manual, no admin) ---------- */
+        /* ---------- Configurações: chaves de IA por empresa ---------- */
         (function () {
           var dlg = document.getElementById("settings-dialog");
+          var providerSel = document.getElementById("ai-provider");
           var input = document.getElementById("gemini-key-input");
+          var label = document.getElementById("ai-key-label");
           var status = document.getElementById("gemini-status");
           var msg = document.getElementById("gemini-msg");
+          var providers = {};
+          function providerName() { return providerSel.options[providerSel.selectedIndex].textContent; }
+          function renderStatus() {
+            label.textContent = "Chave de API — " + providerName();
+            status.textContent = providers[providerSel.value]
+              ? "✅ Já existe uma chave de " + providerName() + " guardada no servidor."
+              : "Nenhuma chave de " + providerName() + " guardada ainda. Cole a chave e salve quando quiser.";
+          }
           function refreshStatus() {
-            status.textContent = "Verificando se já existe uma chave guardada…";
+            status.textContent = "Verificando chaves guardadas…";
             api("/ai-status", { auth: true }).then(function (data) {
-              status.textContent = data.configured
-                ? "✅ Já existe uma chave do Gemini guardada no servidor."
-                : "Nenhuma chave guardada ainda. Cole a chave criada no Google AI Studio e salve.";
+              providers = data.providers || (data.configured ? { gemini: true } : {});
+              renderStatus();
             }, function (err) {
               if (!handleAuthError(err)) status.textContent = "Não foi possível verificar agora.";
             });
           }
+          providerSel.addEventListener("change", function () { input.value = ""; msg.textContent = ""; renderStatus(); });
           document.getElementById("settings-btn").addEventListener("click", function () {
             input.value = ""; msg.textContent = "";
             if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
@@ -1782,11 +1800,12 @@ body.wp-edit .hint,body.wp-edit .tiny-status{color:#50575e}
           document.getElementById("gemini-key-save").addEventListener("click", function () {
             var key = input.value.trim();
             if (key.length < 20) { msg.textContent = "Chave muito curta. Confira se copiou a chave inteira."; return; }
-            msg.textContent = "Guardando e testando com o Google…";
-            api("/ai-key", { method: "POST", auth: true, body: { api_key: key } }).then(function () {
+            msg.textContent = "Guardando e testando com " + providerName() + "…";
+            api("/ai-key", { method: "POST", auth: true, body: { provider: providerSel.value, api_key: key } }).then(function () {
               input.value = "";
-              msg.textContent = "✅ Chave guardada e testada com sucesso.";
-              refreshStatus();
+              providers[providerSel.value] = true;
+              msg.textContent = "✅ Chave de " + providerName() + " guardada com sucesso.";
+              renderStatus();
             }, function (err) {
               if (!handleAuthError(err)) msg.textContent = friendlyError(err);
             });
