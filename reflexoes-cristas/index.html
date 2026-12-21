@@ -524,13 +524,16 @@ audio{width:100%}
       #drawer-dates a { min-height: 0 !important; padding: 3px 10px !important; margin-bottom: 1px !important; line-height: 1.25 !important; font-size: .92rem !important; border-radius: 8px !important; }
       #drawer-dates a:nth-child(n+8) { display: none !important; }
     </style>
-  <style id="search-only-in-menu">
-/* Pedro 2026-12-21: busca/tags só no menu hambúrguer (acordeão), nunca na página principal */
+  <style id="search-at-top">
+/* Pedro 2026-12-21: busca/tags no topo do blog, acordeão recolhido; fora do menu */
 .tools{display:none!important}
-#drawer-tags-panel input[type=search]{width:100%;box-sizing:border-box;height:2.75rem;font-size:1rem;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);margin:8px 0 4px}
-#drawer-tags-panel .chips{display:flex!important;flex-wrap:wrap;gap:8px;margin-top:10px}
-#drawer-tags-panel .tags-label{display:block!important;font-weight:700;margin:14px 2px 0}
+.top-search{box-sizing:border-box;max-width:100%;margin:14px 0 4px;padding:12px 16px;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink)}
+.top-search .drawer-sub{color:var(--muted);font-size:.92rem;margin:8px 0}
+#top-tags-panel input[type=search]{width:100%;box-sizing:border-box;height:2.75rem;font-size:1rem;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);margin:8px 0 4px}
+#top-tags-panel .chips{display:flex!important;flex-wrap:wrap;gap:8px;margin-top:10px}
+#top-tags-panel .tags-label{display:block!important;font-weight:700;margin:14px 2px 0}
 .result-line{display:none!important}
+@media print{.top-search{display:none!important}}
 </style>
 </head>
 <body>
@@ -1437,13 +1440,13 @@ function br(d){var p=String(d).split('-');return p.length===3?p[2]+'/'+p[1]+'/'+
 var items=[],tags=[],active=null;
 var drawer=document.getElementById('date-drawer');
 var section=document.createElement('section');
-section.className='drawer-section';section.setAttribute('aria-label','Tags');
-section.innerHTML='<button type="button" class="drawer-accordion-btn" id="drawer-search-toggle" aria-expanded="false" aria-controls="drawer-tags-panel" style="display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:0;color:inherit;font:inherit;font-weight:700;font-size:1.05rem;padding:4px 0;cursor:pointer;text-align:left">Buscar<span aria-hidden="true" id="drawer-search-arrow">▾</span></button><div id="drawer-tags-panel" hidden><p class="drawer-sub">Tags: toque numa tag para ver todas as notícias relacionadas, de todos os dias.</p><div class="drawer-tags" id="drawer-tags"><p class="drawer-sub">Carregando tags…</p></div></div>';
-var accBtn=section.querySelector('#drawer-search-toggle'),accPanel=section.querySelector('#drawer-tags-panel'),accArrow=section.querySelector('#drawer-search-arrow');
+section.className='top-search';section.setAttribute('aria-label','Buscar e tags');
+section.innerHTML='<button type="button" class="drawer-accordion-btn" id="top-search-toggle" aria-expanded="false" aria-controls="top-tags-panel" style="display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:0;color:inherit;font:inherit;font-weight:700;font-size:1.05rem;padding:4px 0;cursor:pointer;text-align:left">Buscar<span aria-hidden="true" id="top-search-arrow">▾</span></button><div id="top-tags-panel" hidden><p class="drawer-sub">Tags: toque numa tag para ver todas as notícias relacionadas, de todos os dias.</p><div class="drawer-tags" id="top-tags"><p class="drawer-sub">Carregando tags…</p></div></div>';
+var accBtn=section.querySelector('#top-search-toggle'),accPanel=section.querySelector('#top-tags-panel'),accArrow=section.querySelector('#top-search-arrow');
 if(accBtn&&accPanel){accBtn.addEventListener('click',function(){var open=accPanel.hidden;accPanel.hidden=!open;accBtn.setAttribute('aria-expanded',open?'true':'false');if(accArrow)accArrow.textContent=open?'▴':'▾';});}
-var first=drawer?drawer.querySelector('.drawer-section'):null;
-if(drawer&&first)drawer.insertBefore(section,first.nextSibling);
-else if(drawer)drawer.appendChild(section);
+var brandRow=document.querySelector('.brand-row');
+if(brandRow&&brandRow.parentNode)brandRow.parentNode.insertBefore(section,brandRow.nextSibling);
+else{var hostTop=document.querySelector('.masthead')||document.querySelector('header')||document.querySelector('main');if(hostTop)hostTop.insertBefore(section,hostTop.firstChild);}
 var search=document.getElementById('search');
 if(search&&accPanel){
   var chips=document.getElementById('chips');
@@ -1541,7 +1544,7 @@ fetch(API,{headers:{'Accept':'application/json'}})
         summary:String(e.summary||'').split(/\n{2,}/)[0].slice(0,220)});}
   });
   tags=order.map(function(s){return counts[s];}).sort(function(a,b){return b.n-a.n||a.label.localeCompare(b.label,'pt-BR');});
-  var box=document.getElementById('drawer-tags');
+  var box=document.getElementById('top-tags');
   if(box){
     box.innerHTML=tags.map(function(t){
       return '<button type="button" class="drawer-tag" data-tag="'+t.slug+'" aria-pressed="false">'
@@ -1552,7 +1555,7 @@ fetch(API,{headers:{'Accept':'application/json'}})
   }
  })
  .catch(function(){
-  var box=document.getElementById('drawer-tags');
+  var box=document.getElementById('top-tags');
   if(box)box.innerHTML='<p class="drawer-sub">Não foi possível carregar as tags agora.</p>';
  });
 })();
