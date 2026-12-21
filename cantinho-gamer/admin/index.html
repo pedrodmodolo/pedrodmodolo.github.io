@@ -190,6 +190,23 @@
       [contenteditable]:hover { box-shadow: 0 0 0 1px var(--line); }
       .editable-hint { color: var(--muted); font-size: 0.86rem; margin: 10px 2px 0; }
 
+
+      /* Editor de imagem (estilo WordPress) */
+      .img-tools{border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:12px;background:var(--surface-2)}
+      .img-tools h5{margin:0 0 10px;font-family:"Chakra Petch",sans-serif;font-size:1rem}
+      .img-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+      .img-row .btn{padding:8px 14px;min-height:2.5rem}
+      .drop-zone{border:2px dashed var(--line);border-radius:12px;padding:16px;text-align:center;color:var(--muted);cursor:pointer}
+      .drop-zone.over{border-color:var(--accent);color:var(--accent)}
+      .crop-stage{position:relative;overflow:hidden;border-radius:12px;background:#000;touch-action:none;cursor:grab;max-height:420px;margin:10px auto}
+      .crop-stage img{position:absolute;max-width:none;user-select:none;-webkit-user-drag:none}
+      .img-tools select,.img-tools input[type="text"]{width:auto;flex:1 1 140px}
+      .img-tools input[type="range"]{flex:1 1 160px}
+      .img-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+      @media(max-width:640px){.img-grid{grid-template-columns:1fr}}
+      figure.img-fig{margin:0 0 14px}
+      figure.img-fig img{margin-bottom:4px}
+      figure.img-fig figcaption{font-size:.88rem;color:var(--muted);text-align:center}
       .audio-box { margin-top: 16px; }
       .audio-box audio { width: 100%; }
       .loading { text-align: center; color: var(--muted); padding: 48px 16px; }
@@ -388,10 +405,10 @@
 
         /* ---------- estado / alterações ---------- */
         var EDITION_EXTRA_FIELDS = [];
-        var EDITION_FIELDS = ["headline", "image_url", "audio_script"].concat(
+        var EDITION_FIELDS = ["headline", "image_url", "image_alt", "image_caption", "image_align", "image_width", "audio_script"].concat(
           EDITION_EXTRA_FIELDS.map(function (f) { return f.name; })
         );
-        var NOTE_FIELDS = ["theme", "title", "summary", "why", "image_url", "source_name", "source_url"];
+        var NOTE_FIELDS = ["theme", "title", "summary", "why", "image_url", "image_alt", "image_caption", "image_align", "image_width", "source_name", "source_url"];
 
         function snapshot() {
           originals = {};
@@ -548,6 +565,234 @@
           return { card: card, foot: foot, refresh: refresh, msg: msg };
         }
 
+
+        /* ---------- editor de imagem (upload, recorte, zoom) ---------- */
+        function applyImageStyle(obj, img, captionEl) {
+          var align = str(obj.image_align) || "center";
+          var width = str(obj.image_width) || "100";
+          img.style.width = width + "%";
+          img.style.maxWidth = "100%";
+          img.style.height = "auto";
+          img.style.objectFit = "contain";
+          img.style.marginLeft = align === "left" ? "0" : "auto";
+          img.style.marginRight = align === "right" ? "0" : "auto";
+          if (obj.image_alt) img.alt = obj.image_alt;
+          if (captionEl) {
+            captionEl.textContent = str(obj.image_caption);
+            captionEl.hidden = !str(obj.image_caption).trim() || img.hidden;
+          }
+        }
+        function uploadImageBlob(blob) {
+          return blob.arrayBuffer().then(function (buf) {
+            var bytes = new Uint8Array(buf), bin = "";
+            for (var i = 0; i < bytes.length; i += 32768) {
+              bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 32768));
+            }
+            return api("/upload-image?blog_id=" + encodeURIComponent(BLOG_ID), {
+              method: "POST", auth: true,
+              body: { blog_id: BLOG_ID, content_type: blob.type || "image/jpeg", data_base64: btoa(bin) }
+            });
+          });
+        }
+        // Ferramentas de imagem de uma caixa (edição ou notícia).
+        function imageTools(obj, urlInput, img, captionEl, onChange) {
+          var wrap = el("div", "img-tools");
+          wrap.appendChild(el("h5", null, "🖼️ Imagem — importar, recortar e ajustar"));
+          var msg = el("p", "hint");
+          var fileInput = el("input");
+          fileInput.type = "file"; fileInput.accept = "image/*"; fileInput.hidden = true;
+          var drop = el("div", "drop-zone", "📁 Clique para importar uma imagem do aparelho — ou arraste e solte aqui");
+          drop.tabIndex = 0;
+          drop.addEventListener("click", function () { fileInput.click(); });
+          drop.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileInput.click(); } });
+          ["dragover", "dragenter"].forEach(function (ev) {
+            drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add("over"); });
+          });
+          ["dragleave", "drop"].forEach(function (ev) {
+            drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove("over"); });
+          });
+          drop.addEventListener("drop", function (e) {
+            var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+            if (f) loadFile(f);
+          });
+          fileInput.addEventListener("change", function () {
+            if (fileInput.files[0]) loadFile(fileInput.files[0]);
+            fileInput.value = "";
+          });
+          wrap.appendChild(drop);
+          wrap.appendChild(fileInput);
+
+          // Palco de recorte
+          var stage = el("div", "crop-stage"); stage.hidden = true;
+          var stageImg = el("img"); stageImg.alt = "";
+          stage.appendChild(stageImg);
+          wrap.appendChild(stage);
+          var state = { natW: 0, natH: 0, zoom: 1, x: 0, y: 0, aspect: 16 / 9, loaded: false };
+          function layoutStage() {
+            if (!state.loaded) return;
+            var w = stage.clientWidth || 600;
+            var h = Math.round(w / state.aspect);
+            stage.style.height = h + "px";
+            var cover = Math.max(w / state.natW, h / state.natH) * state.zoom;
+            var dw = state.natW * cover, dh = state.natH * cover;
+            state.x = Math.min(0, Math.max(w - dw, state.x));
+            state.y = Math.min(0, Math.max(h - dh, state.y));
+            stageImg.style.width = dw + "px"; stageImg.style.height = dh + "px";
+            stageImg.style.left = state.x + "px"; stageImg.style.top = state.y + "px";
+            state.cover = cover; state.stageW = w; state.stageH = h;
+          }
+          var drag = null;
+          stage.addEventListener("pointerdown", function (e) {
+            drag = { px: e.clientX, py: e.clientY, x: state.x, y: state.y };
+            stage.setPointerCapture(e.pointerId);
+          });
+          stage.addEventListener("pointermove", function (e) {
+            if (!drag) return;
+            state.x = drag.x + (e.clientX - drag.px);
+            state.y = drag.y + (e.clientY - drag.py);
+            layoutStage();
+          });
+          stage.addEventListener("pointerup", function () { drag = null; });
+
+          var controls = el("div"); controls.hidden = true;
+          var zoomRow = el("div", "img-row");
+          zoomRow.appendChild(el("span", null, "Zoom"));
+          var zoom = el("input"); zoom.type = "range"; zoom.min = "1"; zoom.max = "3"; zoom.step = "0.01"; zoom.value = "1";
+          zoom.addEventListener("input", function () { state.zoom = Number(zoom.value); layoutStage(); });
+          zoomRow.appendChild(zoom);
+          var aspectSel = el("select");
+          [["16:9 (paisagem)", "1.7778"], ["4:3", "1.3333"], ["1:1 (quadrada)", "1"], ["3:4 (retrato)", "0.75"], ["Original", "0"]]
+            .forEach(function (o) { var op = el("option", null, o[0]); op.value = o[1]; aspectSel.appendChild(op); });
+          aspectSel.addEventListener("change", function () {
+            state.aspect = Number(aspectSel.value) || (state.natW / state.natH);
+            state.x = 0; state.y = 0; layoutStage();
+          });
+          zoomRow.appendChild(aspectSel);
+          controls.appendChild(zoomRow);
+          var sizeRow = el("div", "img-row");
+          sizeRow.appendChild(el("span", null, "Largura final (px)"));
+          var outW = el("input"); outW.type = "range"; outW.min = "400"; outW.max = "1600"; outW.step = "50"; outW.value = "1200";
+          var outWLabel = el("span", null, "1200");
+          outW.addEventListener("input", function () { outWLabel.textContent = outW.value; });
+          sizeRow.appendChild(outW); sizeRow.appendChild(outWLabel);
+          controls.appendChild(sizeRow);
+          var btnRow = el("div", "img-row");
+          var applyBtn = el("button", "btn accent", "✂️ Aplicar recorte e enviar");
+          applyBtn.type = "button";
+          var cancelBtn = el("button", "btn", "Cancelar");
+          cancelBtn.type = "button";
+          cancelBtn.addEventListener("click", function () {
+            stage.hidden = true; controls.hidden = true; state.loaded = false; msg.textContent = "";
+          });
+          btnRow.appendChild(applyBtn); btnRow.appendChild(cancelBtn);
+          controls.appendChild(btnRow);
+          controls.appendChild(el("p", "hint", "Arraste a imagem no quadro para posicionar; use o zoom para aproximar."));
+          wrap.appendChild(controls);
+
+          function openStage(src) {
+            var probe = new Image();
+            probe.onload = function () {
+              state.natW = probe.naturalWidth; state.natH = probe.naturalHeight;
+              state.zoom = 1; zoom.value = "1"; state.x = 0; state.y = 0;
+              state.aspect = Number(aspectSel.value) || (state.natW / state.natH);
+              state.loaded = true;
+              stageImg.src = src;
+              stage.hidden = false; controls.hidden = false;
+              requestAnimationFrame(layoutStage);
+              msg.textContent = "Imagem carregada (" + state.natW + "×" + state.natH + "). Ajuste e aplique.";
+            };
+            probe.onerror = function () { msg.textContent = "Não consegui abrir essa imagem. Tente outra."; };
+            probe.src = src;
+          }
+          function loadFile(file) {
+            if (!/^image\//.test(file.type)) { msg.textContent = "Esse arquivo não é uma imagem."; return; }
+            openStage(URL.createObjectURL(file));
+          }
+          applyBtn.addEventListener("click", function () {
+            if (!state.loaded) return;
+            applyBtn.disabled = true;
+            msg.textContent = "Enviando imagem para o blog…";
+            var W = Number(outW.value), H = Math.round(W / state.aspect);
+            var canvas = document.createElement("canvas");
+            canvas.width = W; canvas.height = H;
+            var ctx = canvas.getContext("2d");
+            var sx = -state.x / state.cover, sy = -state.y / state.cover;
+            var sw = state.stageW / state.cover, sh = state.stageH / state.cover;
+            ctx.drawImage(stageImg, sx, sy, sw, sh, 0, 0, W, H);
+            canvas.toBlob(function (blob) {
+              if (!blob) { applyBtn.disabled = false; msg.textContent = "Falha ao gerar a imagem."; return; }
+              uploadImageBlob(blob).then(function (data) {
+                obj.image_url = data.url;
+                urlInput.value = data.url;
+                img.src = data.url; img.hidden = false;
+                applyImageStyle(obj, img, captionEl);
+                stage.hidden = true; controls.hidden = true; state.loaded = false;
+                applyBtn.disabled = false;
+                msg.textContent = "✓ Imagem enviada. Agora clique em “Salvar esta caixa”.";
+                onChange();
+              }, function (err) {
+                applyBtn.disabled = false;
+                if (handleAuthError(err)) return;
+                msg.textContent = "Erro ao enviar: " + friendlyError(err);
+              });
+            }, "image/jpeg", 0.85);
+          });
+
+          // Editar a imagem atual / remover
+          var row2 = el("div", "img-row");
+          var editCurrent = el("button", "btn", "✂️ Recortar imagem atual");
+          editCurrent.type = "button";
+          editCurrent.addEventListener("click", function () {
+            var url = safeUrl(obj.image_url);
+            if (!url) { msg.textContent = "Esta caixa ainda não tem imagem. Importe uma acima."; return; }
+            msg.textContent = "Carregando imagem atual…";
+            fetch(url).then(function (r) { return r.blob(); }).then(function (b) {
+              openStage(URL.createObjectURL(b));
+            }).catch(function () {
+              msg.textContent = "O servidor dessa imagem não deixa recortar direto. Importe o arquivo acima.";
+            });
+          });
+          var removeBtn = el("button", "btn", "🗑️ Remover imagem");
+          removeBtn.type = "button";
+          removeBtn.addEventListener("click", function () {
+            obj.image_url = ""; urlInput.value = ""; img.hidden = true; img.removeAttribute("src");
+            applyImageStyle(obj, img, captionEl);
+            msg.textContent = "Imagem removida. Salve a caixa para valer.";
+            onChange();
+          });
+          row2.appendChild(editCurrent); row2.appendChild(removeBtn);
+          wrap.appendChild(row2);
+
+          // Alinhamento, tamanho, alt, legenda
+          var grid = el("div", "img-grid");
+          var alignSel = el("select");
+          [["center", "Centralizada"], ["left", "À esquerda"], ["right", "À direita"]]
+            .forEach(function (o) { var op = el("option", null, o[1]); op.value = o[0]; alignSel.appendChild(op); });
+          alignSel.value = str(obj.image_align) || "center";
+          alignSel.addEventListener("change", function () {
+            obj.image_align = alignSel.value; applyImageStyle(obj, img, captionEl); onChange();
+          });
+          var widthSel = el("select");
+          [["100", "Largura total (100%)"], ["75", "Grande (75%)"], ["50", "Média (50%)"], ["25", "Pequena (25%)"]]
+            .forEach(function (o) { var op = el("option", null, o[1]); op.value = o[0]; widthSel.appendChild(op); });
+          widthSel.value = str(obj.image_width) || "100";
+          widthSel.addEventListener("change", function () {
+            obj.image_width = widthSel.value; applyImageStyle(obj, img, captionEl); onChange();
+          });
+          grid.appendChild(field("Alinhamento", alignSel));
+          grid.appendChild(field("Tamanho na página", widthSel));
+          var altInput = textInput(obj.image_alt);
+          bind(altInput, obj, "image_alt", null, function () { applyImageStyle(obj, img, captionEl); onChange(); });
+          var captionInput = textInput(obj.image_caption);
+          bind(captionInput, obj, "image_caption", null, function () { applyImageStyle(obj, img, captionEl); onChange(); });
+          grid.appendChild(field("Texto alternativo (alt)", altInput, "Descreve a imagem para acessibilidade e busca."));
+          grid.appendChild(field("Legenda", captionInput, "Texto que aparece embaixo da imagem (opcional)."));
+          wrap.appendChild(grid);
+          wrap.appendChild(msg);
+          applyImageStyle(obj, img, captionEl);
+          return wrap;
+        }
+
         /* ---------- caixa da edição ---------- */
         function editionBox(ed) {
           var box = boxShell("Edição de " + fmtDate(ed.date), "ed", ed, function () {
@@ -563,9 +808,12 @@
           previewCol.appendChild(el("p", "col-title", "Prévia — como aparece no blog"));
           var preview = el("div", "edition-preview");
           var img = imagePreview(ed.image_url);
+          var imgCaption = el("figcaption"); imgCaption.hidden = true;
           var dateLine = el("p", "edition-date", "Edição de " + fmtDate(ed.date));
           var headlinePreview = el("h4", null, str(ed.headline));
-          preview.appendChild(img);
+          var edFigure = el("figure", "img-fig");
+          edFigure.appendChild(img); edFigure.appendChild(imgCaption);
+          preview.appendChild(edFigure);
           preview.appendChild(dateLine);
           preview.appendChild(headlinePreview);
           previewCol.appendChild(preview);
@@ -593,7 +841,8 @@
           bindImage(imageInput, ed, img, box.refresh);
           bind(scriptInput, ed, "audio_script", null, box.refresh);
           fieldsCol.appendChild(field("Manchete da edição", headlineInput));
-          fieldsCol.appendChild(field("Imagem da edição (endereço/URL)", imageInput, "Cole o endereço da imagem; a prévia mostra como ela fica."));
+          fieldsCol.appendChild(field("Imagem da edição (endereço/URL)", imageInput, "Cole o endereço — ou importe e recorte nas ferramentas abaixo."));
+          fieldsCol.appendChild(imageTools(ed, imageInput, img, imgCaption, box.refresh));
           fieldsCol.appendChild(field("Roteiro do áudio", scriptInput, "Texto que é lido no resumo em áudio desta edição."));
           EDITION_EXTRA_FIELDS.forEach(function (extra) {
             var input = textArea(ed[extra.name]);
@@ -625,6 +874,7 @@
           previewCol.appendChild(el("p", "col-title", "Prévia — como aparece no blog"));
           var preview = el("article", "preview-note");
           var img = imagePreview(note.image_url);
+          var imgCaption = el("figcaption"); imgCaption.hidden = true;
           var head = el("div", "note-head");
           head.appendChild(el("span", "num", num));
           var themeBadge = el("span", "badge " + themeClass(note.theme), str(note.theme) || "Tema");
@@ -644,7 +894,9 @@
           sourceLink.rel = "noopener";
           if (safeUrl(note.source_url)) sourceLink.href = safeUrl(note.source_url);
           sourceLine.appendChild(sourceLink);
-          preview.appendChild(img);
+          var noteFigure = el("figure", "img-fig");
+          noteFigure.appendChild(img); noteFigure.appendChild(imgCaption);
+          preview.appendChild(noteFigure);
           preview.appendChild(head);
           preview.appendChild(titlePreview);
           preview.appendChild(summaryPreview);
@@ -701,7 +953,8 @@
           fieldsCol.appendChild(field("Título", titleInput));
           fieldsCol.appendChild(field("Resumo", summaryInput));
           fieldsCol.appendChild(field("Por que importa", whyInput));
-          fieldsCol.appendChild(field("Imagem da notícia (endereço/URL)", imageInput, "Opcional. Cole o endereço da imagem; a prévia mostra como ela fica."));
+          fieldsCol.appendChild(field("Imagem da notícia (endereço/URL)", imageInput, "Opcional. Cole o endereço — ou importe e recorte nas ferramentas abaixo."));
+          fieldsCol.appendChild(imageTools(note, imageInput, img, imgCaption, box.refresh));
           fieldsCol.appendChild(field("Nome da fonte", sourceNameInput));
           fieldsCol.appendChild(field("Link da fonte", sourceUrlInput));
 
