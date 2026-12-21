@@ -313,6 +313,30 @@ body.wp-edit .tiny-area{background:#fff;color:#1d2327}
 body.wp-edit .wp-topbar select{background:#2f2f2f!important;color:#fff!important}
 body.wp-edit label,body.wp-edit h3,body.wp-edit p{color:#1d2327}
 body.wp-edit .hint,body.wp-edit .tiny-status{color:#50575e}
+
+/* Seletor de edição igual ao filtro de histórico do menu público (Pedro 2026-12-21):
+   campo de data + últimos 7 dias em lista compacta */
+.edition-picker{position:relative;flex:0 1 auto;min-width:0}
+.wp-topbar #edition-picker-btn{background:#2f2f2f;border:1px solid #555;border-radius:4px;color:#fff;padding:7px 10px;max-width:300px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wp-topbar #edition-picker-btn:hover{background:#3a3a3a}
+.wp-topbar #edition-picker-btn:disabled{opacity:.55;cursor:default}
+.edition-history{position:fixed;top:64px;left:12px;z-index:130;width:min(19rem,calc(100vw - 24px));max-height:calc(100vh - 80px);overflow-y:auto;box-sizing:border-box;padding:20px 16px;background:#fff;color:#101623;border:1px solid #c9d3e2;border-radius:12px;box-shadow:0 18px 50px rgba(0,0,0,.25);text-align:left}
+.edition-history[hidden]{display:none!important}
+.edition-history h2{font-size:1.15rem;margin:0 0 4px;color:#101623}
+.edition-history .drawer-sub{color:#4c5a70;font-size:.92rem;margin:0 0 14px}
+.edition-history .date-pick{display:grid;gap:8px;margin-top:4px}
+.edition-history .date-pick label{font-weight:700;font-size:.95rem;color:#101623}
+.edition-history .date-pick-row{display:flex;gap:8px}
+.edition-history .date-pick input[type="date"]{flex:1 1 auto;min-width:0;font:inherit;font-size:1rem;padding:10px 12px;border-radius:12px;min-height:2.9rem;border:1px solid #c9d3e2;background:#fff!important;color:#101623!important;box-sizing:border-box}
+.edition-history .date-pick button{flex:0 0 auto;font:inherit;font-weight:700;cursor:pointer;min-height:2.9rem;padding:10px 18px;border-radius:12px;border:none;background:#0b6e4f;color:#fff}
+.edition-history .date-pick button:hover{background:#095c42}
+.edition-history .date-pick-msg{color:#4c5a70;font-size:.92rem;margin:0}
+.edition-history #edition-history-dates{margin:10px 0 0}
+.wp-topbar .edition-history #edition-history-dates button{display:flex;align-items:center;width:100%;box-sizing:border-box;min-height:0;padding:3px 10px;margin-bottom:1px;line-height:1.25;font-size:.92rem;font-weight:600;color:#4c5a70;background:transparent;border:1px solid transparent;border-radius:8px;text-align:left;cursor:pointer}
+.wp-topbar .edition-history #edition-history-dates button:hover{color:#101623;border-color:#c9d3e2;background:transparent}
+.wp-topbar .edition-history #edition-history-dates button.active{color:#0b6e4f;background:#d9f2e6;border-color:#0b6e4f}
+.edition-history button:focus-visible,.edition-history input:focus-visible{outline:3px solid #0b6e4f;outline-offset:2px}
+@media(max-width:900px){.wp-topbar #edition-picker-btn{max-width:150px}}
 </style>
   </head>
   <body>
@@ -369,8 +393,19 @@ body.wp-edit .hint,body.wp-edit .tiny-status{color:#50575e}
       <section id="editor-view" hidden aria-label="Editor de edições">
         <div class="wp-topbar"><span class="wp-logo">W</span><button type="button" onclick="location.href='../'">← Blog</button>
           <div style="display:contents">
-            <label for="edition-select">Edição</label>
-            <select id="edition-select" aria-label="Escolher a edição pela data"></select>
+            <div class="edition-picker">
+              <button type="button" id="edition-picker-btn" aria-haspopup="true" aria-expanded="false" aria-controls="edition-history" aria-label="Escolher a edição pela data">Edição</button>
+              <section class="edition-history" id="edition-history" aria-label="Histórico" hidden>
+                <h2>Histórico</h2>
+                <p class="drawer-sub">Escolha uma data para editar a edição daquele dia.</p>
+                <div class="date-pick">
+                  <label for="edition-history-date">Dia mais antigo? Ir para o dia</label>
+                  <div class="date-pick-row"><input type="date" id="edition-history-date" aria-label="Escolher o dia do histórico"><button type="button" id="edition-history-go">Ir</button></div>
+                  <p class="date-pick-msg" id="edition-history-msg">Escolha ou digite a data da edição.</p>
+                </div>
+                <div id="edition-history-dates"><p class="drawer-sub">Carregando datas…</p></div>
+              </section>
+            </div>
             <span class="badge dirty" id="global-dirty" hidden>Alterações não salvas</span>
             <span class="save-msg ok" id="global-msg" role="status"></span>
             <span class="spacer"></span>
@@ -403,7 +438,12 @@ body.wp-edit .hint,body.wp-edit .tiny-status{color:#50575e}
         var loginView = document.getElementById("login-view");
         var editorView = document.getElementById("editor-view");
         var editorEl = document.getElementById("editor");
-        var editionSelect = document.getElementById("edition-select");
+        var editionPickerBtn = document.getElementById("edition-picker-btn");
+        var editionHistory = document.getElementById("edition-history");
+        var editionHistoryDates = document.getElementById("edition-history-dates");
+        var editionHistoryDate = document.getElementById("edition-history-date");
+        var editionHistoryGo = document.getElementById("edition-history-go");
+        var editionHistoryMsg = document.getElementById("edition-history-msg");
         var globalDirty = document.getElementById("global-dirty");
         var globalMsg = document.getElementById("global-msg");
         var editorError = document.getElementById("editor-error");
@@ -1074,13 +1114,71 @@ body.wp-edit .hint,body.wp-edit .tiny-status{color:#50575e}
           if(t.indexOf("<!--classic-->")===0)return t.slice(14);
           return t.split(/\n{2,}/).map(function(b){return "<p>"+escHtml(b).replace(/\n/g,"<br>")+"</p>";}).join("");
         }
+        function brDate(iso){var p=str(iso).slice(0,10).split("-");return p.length===3?p[2]+"/"+p[1]+"/"+p[0]:str(iso);}
+        function sortedEditions(){return editions.slice().sort(function(a,b){return str(a.date)<str(b.date)?1:-1;});}
+        function closeEditionHistory(){editionHistory.hidden=true;editionPickerBtn.setAttribute("aria-expanded","false");}
+        function selectEdition(ed){
+          closeEditionHistory();
+          if(!ed||String(ed.id)===String(currentEditionId))return;
+          currentEditionId=ed.id;classicNoteIndex=0;globalMsg.textContent="";
+          renderEditor();
+        }
+        function renderEditionPicker(current){
+          var sorted=sortedEditions();
+          editionPickerBtn.disabled=!sorted.length;
+          editionPickerBtn.textContent=sorted.length?("Edição · "+fmtDate(current.date)+" ▾"):"Edição";
+          editionPickerBtn.title=sorted.length?str(current.headline):"";
+          editionHistoryDates.textContent="";
+          if(!sorted.length){
+            editionHistoryDates.appendChild(el("p","drawer-sub","Ainda não há edições."));
+            editionHistoryMsg.textContent="Escolha ou digite a data da edição.";
+            return;
+          }
+          var oldest=sorted[sorted.length-1],latest=sorted[0];
+          editionHistoryDate.min=str(oldest.date).slice(0,10);
+          editionHistoryDate.max=str(latest.date).slice(0,10);
+          editionHistoryDate.value=str(current.date).slice(0,10);
+          editionHistoryMsg.textContent="Edições de "+brDate(oldest.date)+" a "+brDate(latest.date)+".";
+          sorted.slice(0,7).forEach(function(ed,i){
+            var b=el("button",String(ed.id)===String(current.id)?"active":"",brDate(ed.date)+(i===0?" · hoje":""));
+            b.type="button";b.title=str(ed.headline);
+            if(String(ed.id)===String(current.id))b.setAttribute("aria-current","date");
+            b.addEventListener("click",function(){selectEdition(ed);});
+            editionHistoryDates.appendChild(b);
+          });
+        }
+        function goEditionHistoryDate(){
+          var sorted=sortedEditions(),v=editionHistoryDate.value;
+          if(!v){editionHistoryMsg.textContent="Escolha uma data primeiro.";editionHistoryDate.focus();return;}
+          var found=sorted.filter(function(ed){return str(ed.date).slice(0,10)===v;})[0];
+          if(!found){
+            var before=sorted.filter(function(ed){return str(ed.date).slice(0,10)<v;})[0];
+            editionHistoryMsg.textContent="Sem edição nesse dia."+(before?" A mais próxima antes é "+brDate(before.date)+".":"");
+            if(before)editionHistoryDate.value=str(before.date).slice(0,10);
+            return;
+          }
+          selectEdition(found);
+        }
+        editionPickerBtn.addEventListener("click",function(){
+          var open=editionHistory.hidden;
+          editionHistory.hidden=!open;
+          editionPickerBtn.setAttribute("aria-expanded",open?"true":"false");
+          if(open){var active=editionHistoryDates.querySelector("button.active")||editionHistoryDate;active.focus({preventScroll:true});}
+        });
+        editionHistoryGo.addEventListener("click",goEditionHistoryDate);
+        editionHistoryDate.addEventListener("change",goEditionHistoryDate);
+        editionHistoryDate.addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();goEditionHistoryDate();}});
+        document.addEventListener("click",function(e){
+          if(!editionHistory.hidden&&!e.target.closest(".edition-picker"))closeEditionHistory();
+        });
+        document.addEventListener("keydown",function(e){
+          if(e.key==="Escape"&&!editionHistory.hidden){closeEditionHistory();editionPickerBtn.focus();}
+        });
         function renderEditor(){
           document.body.classList.add("wp-edit");
-          editionSelect.textContent="";
-          editions.forEach(function(ed){var o=el("option",null,fmtDate(ed.date)+" — "+str(ed.headline));o.value=String(ed.id);editionSelect.appendChild(o);});
-          if(!editions.length){editorEl.textContent="Ainda não há edições.";return;}
-          var current=editions.filter(function(ed){return String(ed.id)===String(currentEditionId)})[0]||editions[0];
-          currentEditionId=current.id;editionSelect.value=String(current.id);
+          if(!editions.length){renderEditionPicker(null);editorEl.textContent="Ainda não há edições.";return;}
+          var current=editions.filter(function(ed){return String(ed.id)===String(currentEditionId)})[0]||sortedEditions()[0];
+          currentEditionId=current.id;renderEditionPicker(current);
           if(classicNoteIndex>=(current.notes||[]).length)classicNoteIndex=0;
           var note=(current.notes||[])[classicNoteIndex]||{title:"",summary:""};
           editorEl.textContent="";
@@ -1255,12 +1353,6 @@ body.wp-edit .hint,body.wp-edit .tiny-status{color:#50575e}
           meta.appendChild(mi);side.appendChild(meta);
           grid.appendChild(list);grid.appendChild(main);grid.appendChild(side);wrap.appendChild(grid);editorEl.appendChild(wrap);sync();note.summary=str(note.summary);refreshGlobalDirty();
         }
-        editionSelect.addEventListener("change", function () {
-          currentEditionId = editionSelect.value;
-          globalMsg.textContent = "";
-          renderEditor();
-        });
-
         function loadEditions() {
           return api("/editions?blog_id=" + encodeURIComponent(BLOG_ID), { auth: true }).then(function (data) {
             var list = Array.isArray(data) ? data : (data.editions || []);
