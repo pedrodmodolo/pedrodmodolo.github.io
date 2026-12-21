@@ -629,12 +629,28 @@ var WA_PATH='M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 14.2c-.
 var TG_PATH='M21.9 4.6 19 19.3c-.2 1-.8 1.2-1.6.8l-4.5-3.3-2.2 2.1c-.2.2-.4.4-.9.4l.3-4.6L18.5 7c.4-.3-.1-.5-.6-.2L7.6 13.2 3.2 11.8c-1-.3-1-1 .2-1.4l17.3-6.7c.8-.3 1.5.2 1.2.9z';
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function safeUrl(u){try{var x=new URL(String(u||''));return(x.protocol==='https:'||x.protocol==='http:')?x.href:'';}catch(e){return'';}}
+function fonteLink(url,label){var u=safeUrl(url);if(!u)return '';var t=label?' title="'+esc(label)+'" aria-label="fonte: '+esc(label)+'"':' aria-label="fonte"';return '<a href="'+esc(u)+'" target="_blank" rel="noopener"'+t+'>fonte</a>';}
+function inlineFonte(text){
+  var s=String(text||''),out='',last=0,m;
+  var re=/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|(https?:\/\/[^\s<>"']+|www\.[^\s<>"']+)/gi;
+  while((m=re.exec(s))!==null){
+    var raw=m[2]||m[3],url=raw,trail='';
+    while(/[.,;:!?]$/.test(url)){trail=url.slice(-1)+trail;url=url.slice(0,-1);}
+    while(/\)$/.test(url)&&url.split('(').length<url.split(')').length){trail=')'+trail;url=url.slice(0,-1);}
+    if(/^www\./i.test(url))url='https://'+url;
+    var link=fonteLink(url,m[1]||'');
+    if(!link)continue;
+    out+=esc(s.slice(last,m.index))+link+esc(trail);
+    last=m.index+m[0].length;
+  }
+  return out+esc(s.slice(last));
+}
 function slug(s){return String(s||'tema').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')||'tema';}
 function br(d){var p=d.split('-');return p[2]+'/'+p[1]+'/'+p[0];}
 function longDate(d){var p=d.split('-');var dt=new Date(Date.UTC(+p[0],+p[1]-1,+p[2]));
   return dt.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});}
 function paras(text){return String(text||'').split(/\n{2,}/).map(function(t){return t.trim();}).filter(Boolean)
-  .map(function(t){return '<p>'+esc(t)+'</p>';}).join('');}
+  .map(function(t){return '<p>'+inlineFonte(t)+'</p>';}).join('');}
 // Conteúdo estruturado controlado (Glossário Once Human): o texto continua
 // escapado; só viram tabela linhas no formato estrito termo — significado.
 // Imagem: <URL do bucket Neon do Cantinho> (fonte da imagem: crédito).
@@ -647,11 +663,11 @@ function glossaryEntry(block){
   var cm=/^(.*?)\s*—\s*(https?:\/\/\S+)$/.exec(credit);
   if(cm){label=cm[1].trim();creditUrl=safeUrl(cm[2]);}
   else if(/^https?:\/\/\S+$/.test(credit)){creditUrl=safeUrl(credit);label=credit;}
-  var creditHtml=creditUrl?'<a href="'+esc(creditUrl)+'" target="_blank" rel="noopener" title="'+esc(label)+'">fonte</a>':'<span title="'+esc(label)+'">fonte</span>';
+  var creditHtml=creditUrl?fonteLink(creditUrl,label):'<span title="'+esc(label)+'">fonte</span>';
   return '<tr><td><figure><img src="'+esc(m[3])+'" alt="'+esc(m[1].trim())+'" loading="lazy">'
     +'<figcaption>'+creditHtml+'</figcaption></figure></td>'
     +'<td><div class="glossary-term">'+esc(m[1].trim())+'</div>'
-    +'<p class="glossary-meaning">'+esc(m[2].trim())+'.</p></td></tr>';
+    +'<p class="glossary-meaning">'+inlineFonte(m[2].trim())+'.</p></td></tr>';
 }
 function summaryHtml(text,date){
   var blocks=String(text||'').split(/\n{2,}/).map(function(t){return t.trim();}).filter(Boolean);
@@ -659,7 +675,7 @@ function summaryHtml(text,date){
   for(var i=0;i<blocks.length;i++){if(/^Glossário\s+—\s+/.test(blocks[i])){start=i;break;}}
   if(start<0){
     return blocks.map(function(b){
-      var html=esc(b);
+      var html=inlineFonte(b);
       if(date&&b.indexOf('no Glossário no fim do artigo 5')>-1){
         html=html.replace('Glossário','<a href="#glossario-'+esc(date)+'">Glossário</a>');
       }
@@ -677,7 +693,7 @@ function summaryHtml(text,date){
   return paras(blocks.slice(0,start).join('\n\n'))
     +'<section class="glossary-wrap" aria-labelledby="glossario-'+esc(date||'')+'">'
     +'<h3 id="glossario-'+esc(date||'')+'">Glossário</h3>'
-    +'<p class="glossary-intro">'+esc(intro)+'</p>'
+    +'<p class="glossary-intro">'+inlineFonte(intro)+'</p>'
     +'<table class="glossary-table"><thead><tr><th scope="col">Imagem</th><th scope="col">Significado</th></tr></thead><tbody>'
     +rows.join('')+'</tbody></table></section>'
     +paras(blocks.slice(end).join('\n\n'));
@@ -691,16 +707,15 @@ function shareRow(title,id){
 function noteHtml(n,date,hist){
   var id='noticia-'+date+'-'+String(n.position).padStart(2,'0');
   var src=safeUrl(n.source_url), img=safeUrl(n.image_url);
-  var title=hist?'<h3>'+(src?'<a href="'+esc(src)+'" target="_blank" rel="noopener">'+esc(n.title)+'</a>':esc(n.title))+'</h3>'
-                :'<h2>'+(src?'<a href="'+esc(src)+'" target="_blank" rel="noopener">'+esc(n.title)+'</a>':esc(n.title))+'</h2>';
+  var title=hist?'<h3>'+esc(n.title)+'</h3>':'<h2>'+esc(n.title)+'</h2>';
   var head=hist?'<p class="note-meta">'+esc(n.theme||'')+'</p>'
     :'<div class="note-head"><span class="num">'+String(n.position).padStart(2,'0')+'</span><span class="badge">'+esc(n.theme||'')+'</span></div>';
   return '<li class="'+(hist?'hist-note':'note')+'" id="'+id+'" data-search-item data-theme="'+slug(n.theme)+'">'
     +head+title
     +(img?'<img class="edition-img" src="'+esc(img)+'" alt="'+esc(n.title)+'" loading="lazy">':'')
     +summaryHtml(n.summary,date)
-    +(n.why?'<p><strong>Por que importa:</strong> '+esc(n.why)+'</p>':'')
-    +(src?'<div class="source"><span class="label">Fonte:</span> <a href="'+esc(src)+'" target="_blank" rel="noopener">'+esc(n.source_name||src)+' ↗</a></div>':'')
+    +(n.why?'<p><strong>Por que importa:</strong> '+inlineFonte(n.why)+'</p>':'')
+    +(src?'<div class="source">'+fonteLink(src,n.source_name)+'</div>':'')
     +shareRow(n.title||'',id)+'</li>';
 }
 function audioHtml(ed){

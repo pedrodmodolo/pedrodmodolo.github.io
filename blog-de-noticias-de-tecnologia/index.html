@@ -590,12 +590,28 @@ var WA_PATH='M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 14.2c-.
 var TG_PATH='M21.9 4.6 19 19.3c-.2 1-.8 1.2-1.6.8l-4.5-3.3-2.2 2.1c-.2.2-.4.4-.9.4l.3-4.6L18.5 7c.4-.3-.1-.5-.6-.2L7.6 13.2 3.2 11.8c-1-.3-1-1 .2-1.4l17.3-6.7c.8-.3 1.5.2 1.2.9z';
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function safeUrl(u){try{var x=new URL(String(u||''));return(x.protocol==='https:'||x.protocol==='http:')?x.href:'';}catch(e){return'';}}
+function fonteLink(url,label){var u=safeUrl(url);if(!u)return '';var t=label?' title="'+esc(label)+'" aria-label="fonte: '+esc(label)+'"':' aria-label="fonte"';return '<a href="'+esc(u)+'" target="_blank" rel="noopener"'+t+'>fonte</a>';}
+function inlineFonte(text){
+  var s=String(text||''),out='',last=0,m;
+  var re=/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|(https?:\/\/[^\s<>"']+|www\.[^\s<>"']+)/gi;
+  while((m=re.exec(s))!==null){
+    var raw=m[2]||m[3],url=raw,trail='';
+    while(/[.,;:!?]$/.test(url)){trail=url.slice(-1)+trail;url=url.slice(0,-1);}
+    while(/\)$/.test(url)&&url.split('(').length<url.split(')').length){trail=')'+trail;url=url.slice(0,-1);}
+    if(/^www\./i.test(url))url='https://'+url;
+    var link=fonteLink(url,m[1]||'');
+    if(!link)continue;
+    out+=esc(s.slice(last,m.index))+link+esc(trail);
+    last=m.index+m[0].length;
+  }
+  return out+esc(s.slice(last));
+}
 function slug(s){return String(s||'tema').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')||'tema';}
 function br(d){var p=d.split('-');return p[2]+'/'+p[1]+'/'+p[0];}
 function longDate(d){var p=d.split('-');var dt=new Date(Date.UTC(+p[0],+p[1]-1,+p[2]));
   return dt.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});}
 function paras(text){return String(text||'').split(/\n{2,}/).map(function(t){return t.trim();}).filter(Boolean)
-  .map(function(t){return '<p>'+esc(t)+'</p>';}).join('');}
+  .map(function(t){return '<p>'+inlineFonte(t)+'</p>';}).join('');}
 function shareLinks(title,id,labelled){
   var url=PAGE+'#'+id, text=title+' — '+BLOG_NAME;
   var wa=labelled?'Compartilhar no WhatsApp: '+esc(title):'Compartilhar no WhatsApp';
@@ -641,15 +657,15 @@ function histAudioHtml(ed){
 function classicNoteHtml(n,date){
   var id='noticia-'+date+'-'+String(n.position).padStart(2,'0');
   var src=safeUrl(n.source_url), img=safeUrl(n.image_url);
-  var meta=esc(n.theme||'')+(n.source_name?' · '+esc(n.source_name):'');
+  var meta=esc(n.theme||'');
   return '<article class="note" id="'+id+'" data-theme="'+esc(n.theme||'')+'">'
     +'<p class="note-meta">'+meta+'</p>'
     +'<h3>'+esc(n.title)+'</h3>'
     +(img?'<img class="edition-img" src="'+esc(img)+'" alt="'+esc(n.title)+'" loading="lazy">':'')
     +paras(n.summary)
-    +(n.why?'<p class="why"><strong>'+esc(CONFIG.whyLabel)+'</strong> '+esc(n.why)+'</p>':'')
+    +(n.why?'<p class="why"><strong>'+esc(CONFIG.whyLabel)+'</strong> '+inlineFonte(n.why)+'</p>':'')
     +'<p class="note-actions">'
-    +(src?'<a href="'+esc(src)+'" target="_blank" rel="noopener">Ler na fonte ↗</a>':'<span></span>')
+    +(src?fonteLink(src,n.source_name):'<span></span>')
     +'<span class="share">Compartilhar '+shareLinks(n.title||'',id,false)+'</span></p></article>';
 }
 function classicEditionHtml(ed){
@@ -666,16 +682,15 @@ function classicEditionHtml(ed){
 function modernNoteHtml(n,date,hist){
   var id='noticia-'+date+'-'+String(n.position).padStart(2,'0');
   var src=safeUrl(n.source_url), img=safeUrl(n.image_url);
-  var title=hist?'<h3>'+(src?'<a href="'+esc(src)+'" target="_blank" rel="noopener">'+esc(n.title)+'</a>':esc(n.title))+'</h3>'
-                :'<h2>'+(src?'<a href="'+esc(src)+'" target="_blank" rel="noopener">'+esc(n.title)+'</a>':esc(n.title))+'</h2>';
+  var title=hist?'<h3>'+esc(n.title)+'</h3>':'<h2>'+esc(n.title)+'</h2>';
   var head=hist?'<p class="note-meta">'+esc(n.theme||'')+'</p>'
     :'<div class="note-head"><span class="num">'+String(n.position).padStart(2,'0')+'</span><span class="badge">'+esc(n.theme||'')+'</span></div>';
   return '<li class="'+(hist?'hist-note':'note')+'" id="'+id+'" data-search-item data-theme="'+slug(n.theme)+'">'
     +head+title
     +(img?'<img class="edition-img" src="'+esc(img)+'" alt="'+esc(n.title)+'" loading="lazy">':'')
     +paras(n.summary)
-    +(n.why?'<p><strong>'+esc(CONFIG.whyLabel)+'</strong> '+esc(n.why)+'</p>':'')
-    +(src?'<div class="source"><span class="label">Fonte:</span> <a href="'+esc(src)+'" target="_blank" rel="noopener">'+esc(n.source_name||src)+' ↗</a></div>':'')
+    +(n.why?'<p><strong>'+esc(CONFIG.whyLabel)+'</strong> '+inlineFonte(n.why)+'</p>':'')
+    +(src?'<div class="source">'+fonteLink(src,n.source_name)+'</div>':'')
     +shareRow(n.title||'',id)+'</li>';
 }
 /* ---- Reflexões Cristãs: one reflection per edition, format unchanged ---- */
@@ -694,7 +709,7 @@ function reflectionHtml(ed,hist){
     +(ed.reflection?'<h3>Reflexão</h3>'+paras(ed.reflection):'')
     +(ed.prayer?'<h3>Oração</h3>'+paras(ed.prayer):'')
     +(ed.application?'<h3>Aplicação prática</h3>'+paras(ed.application):'')
-    +(src?'<div class="source"><span class="label">Fonte:</span> <a href="'+esc(src)+'" target="_blank" rel="noopener">'+esc(ed.source_name||src)+' ↗</a></div>':'')
+    +(src?'<div class="source">'+fonteLink(src,ed.source_name)+'</div>':'')
     +shareRow(ed.headline||'',id)+'</article>';
 }
 
