@@ -337,6 +337,18 @@ body.wp-edit .hint,body.wp-edit .tiny-status{color:#50575e}
 .wp-topbar .edition-history #edition-history-dates button.active{color:#0b6e4f;background:#d9f2e6;border-color:#0b6e4f}
 .edition-history button:focus-visible,.edition-history input:focus-visible{outline:3px solid #0b6e4f;outline-offset:2px}
 @media(max-width:900px){.wp-topbar #edition-picker-btn{max-width:150px}}
+
+/* Campo de edição amplo no desktop, aproveitando as laterais (Pedro 2026-12-21) */
+@media(min-width:981px){
+  .classic-wrap{padding:20px 24px}
+  .classic-grid{width:100%;max-width:none;margin:0;grid-template-columns:230px minmax(0,1fr) 300px;gap:20px}
+  .classic-grid>*{min-width:0}
+  .tiny-area{padding:32px 48px}
+}
+@media(min-width:1600px){
+  .classic-wrap{padding:24px 32px}
+  .classic-grid{grid-template-columns:260px minmax(0,1fr) 340px;gap:24px}
+}
 </style>
   </head>
   <body>
