@@ -1285,7 +1285,7 @@ body.wp-edit .hint,body.wp-edit .tiny-status{color:#50575e}
           var current=editions.filter(function(ed){return String(ed.id)===String(currentEditionId)})[0]||sortedEditions()[0];
           currentEditionId=current.id;renderEditionPicker(current);
           if(classicNoteIndex>=(current.notes||[]).length)classicNoteIndex=0;
-          var note=(current.notes||[])[classicNoteIndex]||{title:"",summary:""};
+          var note=(current.notes||[])[classicNoteIndex]||{title:"",summary:""};var origSummary=note.summary;
           editorEl.textContent="";
           var wrap=el("div","classic-wrap"),grid=el("div","classic-grid");
           var list=el("div","classic-box classic-list");list.appendChild(el("h3",null,"Artigos da edição"));
@@ -1762,7 +1762,7 @@ body.wp-edit .hint,body.wp-edit .tiny-status{color:#50575e}
           toScript.addEventListener("click",function(){if(!aiPanelResult)return;script.value=(script.value?script.value.replace(/\s+$/,"")+"\n\n":"")+aiPanelResult;script.dispatchEvent(new Event("input",{bubbles:true}));aiMsg.textContent="Inserido no fim do roteiro do áudio.";});
           aiReject.addEventListener("click",function(){aiPanelResult="";aiOut.hidden=true;aiApplyRow.hidden=true;aiMsg.textContent="Prévia recusada. Nada foi alterado.";});
           aiBox.appendChild(aiInside);side.appendChild(aiBox);
-          grid.appendChild(list);grid.appendChild(main);grid.appendChild(side);wrap.appendChild(grid);editorEl.appendChild(wrap);sync();note.summary=str(note.summary);refreshGlobalDirty();
+          grid.appendChild(list);grid.appendChild(main);grid.appendChild(side);wrap.appendChild(grid);editorEl.appendChild(wrap);sync();note.summary=origSummary;refreshGlobalDirty();
         }
 
         /* ---------- Pré-visualização (sem salvar) ---------- */
