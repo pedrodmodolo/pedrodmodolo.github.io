@@ -396,8 +396,8 @@ body.wp-edit .hint,body.wp-edit .tiny-status{color:#50575e}
 .preview-bar strong{margin-right:auto;font-size:15px}
 .preview-bar button{background:#2f2f2f;color:#fff;border:1px solid #555;border-radius:4px;padding:7px 14px;cursor:pointer;min-height:38px}
 .preview-bar button.active{background:#3858e9;border-color:#3858e9;font-weight:700}
-.preview-stage{flex:1;overflow:auto;display:flex;justify-content:center;align-items:flex-start;padding:18px}
-.preview-stage iframe{border:1px solid #c3c4c7;background:#070a18;width:100%;height:100%;min-height:100%;box-shadow:0 8px 30px rgba(0,0,0,.25);transition:width .2s}
+.preview-stage{flex:1;min-height:0;overflow:auto;display:flex;justify-content:center;align-items:stretch;padding:18px;background:#f0f0f1}
+.preview-stage iframe{border:1px solid #c3c4c7;background:#fff;width:100%;height:auto;min-height:100%;flex:1 1 auto;box-shadow:0 8px 30px rgba(0,0,0,.25);transition:width .2s}
 .preview-stage.mobile iframe{width:390px;max-width:100%}
 .preview-note-bar{padding:8px 14px;background:#fff8e5;color:#5c4400;font-size:13px;border-bottom:1px solid #e5d9ae}
 </style>
@@ -1785,8 +1785,8 @@ body.wp-edit .hint,body.wp-edit .tiny-status{color:#50575e}
               if(ch.tagName==="TR"){var rh=/height:\s*(\d+)px/.exec(ch.getAttribute("style")||"");if(rh)ch.setAttribute("style","height:"+Math.max(24,Math.min(1200,parseInt(rh[1],10)))+"px");else ch.removeAttribute("style");}
               if(ch.tagName==="TH"||ch.tagName==="TD")ch.removeAttribute("style");
               if(ch.tagName==="P"||ch.tagName==="H2"||ch.tagName==="H3"||ch.tagName==="LI"||ch.tagName==="BLOCKQUOTE"||ch.tagName==="SUMMARY"||ch.tagName==="FIGCAPTION"){var bst=ch.getAttribute("style")||"",blh=/line-height:\s*(\d+(?:\.\d+)?)/.exec(bst),bta=/text-align:\s*(left|center|right|justify)/.exec(bst),bout=[];if(blh)bout.push("line-height:"+Math.max(0.8,Math.min(3,parseFloat(blh[1]))));if(bta)bout.push("text-align:"+bta[1]);if(bout.length)ch.setAttribute("style",bout.join(";"));else ch.removeAttribute("style");}
-              if(ch.tagName==="SPAN"){var cm=/color:\s*(#[0-9a-fA-F]{3,8})/.exec(ch.getAttribute("style")||"");if(cm)ch.setAttribute("style","color:"+cm[1]);else ch.removeAttribute("style");}
-              if(ch.tagName==="FONT"){var fc=ch.getAttribute("color")||"";if(!/^#[0-9a-fA-F]{3,8}$/.test(fc))ch.removeAttribute("color");}
+              if(ch.tagName==="SPAN"){var cm=/color:\s*(#[0-9a-fA-F]{3,8})/.exec(ch.getAttribute("style")||"");var dark=cm&&/^#(?:0[0-9a-f]|1[0-9a-f]|2[0-9a-f]|3[0-9a-f])/i.test(cm[1]);if(cm&&!dark)ch.setAttribute("style","color:"+cm[1]);else ch.removeAttribute("style");}
+              if(ch.tagName==="FONT"){var fc=ch.getAttribute("color")||"";if(!/^#[0-9a-fA-F]{3,8}$/.test(fc)||/^#(?:0[0-9a-f]|1[0-9a-f]|2[0-9a-f]|3[0-9a-f])/i.test(fc))ch.removeAttribute("color");}
               if(ch.tagName==="A"){var u=safeUrl(ch.getAttribute("href"));if(u){ch.setAttribute("href",u);ch.setAttribute("target","_blank");ch.setAttribute("rel","noopener");ch.setAttribute("title",u);ch.textContent="fonte";}else ch.removeAttribute("href");}
               if(ch.tagName==="FIGURE"){var fst=ch.getAttribute("style")||"",fl=/float:\s*(left|right)/.exec(fst),fm=fst.match(/margin:\s*([^;]+)/),pxs=fm?fm[1].match(/(\d+)px/g):null,sp=pxs?Math.max.apply(null,pxs.map(function(x){return parseInt(x,10);})):16;sp=Math.max(0,Math.min(80,sp));
                 if(fl)ch.setAttribute("style","float:"+fl[1]+";max-width:60%;margin:"+(fl[1]==="left"?("4px "+sp+"px "+sp+"px 0"):("4px 0 "+sp+"px "+sp+"px")));
@@ -1840,7 +1840,7 @@ body.wp-edit .hint,body.wp-edit .tiny-status{color:#50575e}
             +'.note-head{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:8px}.num{font-family:"IBM Plex Mono",monospace;font-size:.82rem;font-weight:600;color:#a3b2c7}'
             +'.badge{font-family:"IBM Plex Mono",monospace;font-size:.74rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:3px 10px;border-radius:999px;background:#123528;color:#2fbf8f}'
             +'.note h2{font-family:"Chakra Petch",sans-serif;font-size:1.32rem;line-height:1.25;margin:0 0 8px;font-weight:600;overflow-wrap:anywhere}'
-            +'.note p{margin:0 0 14px;color:#a3b2c7;overflow-wrap:anywhere}.note p strong{color:#edf2f9}'
+            +'.note{color:#dbe4f0}.note p,.note li,.note td,.note figcaption{color:#c3cede}.note p{margin:0 0 14px;overflow-wrap:anywhere}.note p strong{color:#edf2f9}'
             +'.note table.classic-table{border-collapse:collapse;width:100%;max-width:100%;margin:14px 0;clear:both;table-layout:fixed}.note table.classic-table th,.note table.classic-table td{border:1px solid #2a364a;padding:5px;text-align:left;vertical-align:top;overflow-wrap:anywhere}.note table.classic-table img{max-width:100%;height:auto}'
             +'.note details.accordion{border:1px solid #2a364a;border-radius:12px;margin:14px 0;background:rgba(255,255,255,.03);clear:both;overflow:hidden}.note details.accordion>summary{cursor:pointer;font-weight:700;padding:13px 16px;color:#edf2f9;list-style:none}.note details.accordion>.accordion-body{padding:2px 16px 12px}'
             +'.source{display:flex;gap:8px;flex-wrap:wrap;font-size:.92rem;border-top:1px dashed #2a364a;padding-top:12px;clear:both}.source a{font-weight:600}'
@@ -1854,10 +1854,19 @@ body.wp-edit .hint,body.wp-edit .tiny-status{color:#50575e}
             +'<footer><div class="wrap"><p class="author">Blog criado por Pedro Modolo.</p></div></footer>'
             +'</body></html>';
         }
+        var previewUrl=null;
         function openPreview(){
           var dlg=document.getElementById("preview-dialog");
           var frame=document.getElementById("preview-frame");
-          frame.srcdoc=buildPreviewHtml();
+          try{
+            var html=buildPreviewHtml();
+            if(previewUrl)URL.revokeObjectURL(previewUrl);
+            previewUrl=URL.createObjectURL(new Blob([html],{type:"text/html"}));
+            frame.removeAttribute("srcdoc");frame.src=previewUrl;
+          }catch(err){
+            frame.removeAttribute("src");
+            frame.srcdoc="<!doctype html><body style='font-family:system-ui;padding:24px;color:#1d2327;background:#fff'><h2>Não consegui montar a prévia</h2><p>"+escHtml(err&&err.message?err.message:String(err))+"</p></body>";
+          }
           if(typeof dlg.showModal==="function"){if(!dlg.open)dlg.showModal();}
           else dlg.setAttribute("open","");
           document.getElementById("preview-close").focus({preventScroll:true});
