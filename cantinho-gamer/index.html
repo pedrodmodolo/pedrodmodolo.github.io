@@ -279,6 +279,11 @@
       .hist-audio { margin: 4px 0 16px; }
       .hist-audio p { margin: 0 0 8px; color: var(--muted); font-size: 0.95rem; }
       .hist-audio audio { width: 100%; }
+      .note-audio { margin: 14px 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: rgba(255,255,255,.03); }
+      .note-audio p { margin: 0 0 8px; font-weight: 700; }
+      .note-audio audio { width: 100%; }
+      .chapter-audio-index { margin: 8px 0 0; padding-left: 20px; }
+      .chapter-audio-index li { margin: 4px 0; }
       details.edition-block {
         background: var(--surface); border: 1px solid var(--line);
         border-radius: 16px; margin-bottom: 14px; overflow: hidden;
@@ -785,12 +790,42 @@ function noteHtml(n,date,hist){
   return '<li class="'+(hist?'hist-note':'note')+'" id="'+id+'" data-search-item data-theme="'+slug(n.theme)+'">'
     +head+title
     +imgFigure(n,'edition-img',n.title)
+    +noteAudioHtml(n)
     +summaryHtml(n.summary,date)
     +(n.why?'<p><strong>Por que importa:</strong> '+inlineFonte(n.why)+'</p>':'')
     +(src?'<div class="source">'+fonteLink(src,n.source_name)+'</div>':'')
     +shareRow(n.title||'',id)+'</li>';
 }
+function chapterAudios(ed){
+  var out=[];
+  (ed&&ed.notes||[]).forEach(function(n){
+    (Array.isArray(n.audio_items)?n.audio_items:[]).forEach(function(it){
+      var url=safeUrl(it&&it.url);
+      if(url&&/^https:\/\/br-proud-violet-aq0jmf4k\.storage\.c-8\.us-east-1\.aws\.neon\.tech\/blogs-media\/cantinho-gamer\/audio\/[a-z0-9-]+\.mp3$/.test(url)){
+        out.push({title:String(it.title||'Áudio do capítulo'),url:url,position:n.position});
+      }
+    });
+  });
+  return out;
+}
+function noteAudioHtml(n){
+  var items=(Array.isArray(n.audio_items)?n.audio_items:[]).map(function(it){
+    var url=safeUrl(it&&it.url);
+    if(!url||!/^https:\/\/br-proud-violet-aq0jmf4k\.storage\.c-8\.us-east-1\.aws\.neon\.tech\/blogs-media\/cantinho-gamer\/audio\/[a-z0-9-]+\.mp3$/.test(url))return '';
+    return '<div class="note-audio"><p>'+esc(it.title||'Áudio do capítulo')+'</p>'
+      +'<audio controls preload="metadata" src="'+esc(url)+'"></audio></div>';
+  }).join('');
+  return items;
+}
 function audioHtml(ed){
+  var chapters=chapterAudios(ed);
+  if(chapters.length){
+    return '<div class="audio-row"><div class="audio-meta"><div class="audio-title">Áudios por capítulo</div>'
+      +'<div class="audio-status">Cada capítulo tem o seu próprio áudio, dentro do artigo dele. Toque no capítulo para ir até o player.</div></div></div>'
+      +'<ol class="chapter-audio-index">'+chapters.map(function(it){
+        return '<li><a href="#noticia-'+esc(ed.date)+'-'+String(it.position).padStart(2,'0')+'">'+esc(it.title)+'</a></li>';
+      }).join('')+'</ol>';
+  }
   var url=safeUrl(ed.audio_url);
   if(!url)return '<div class="audio-row"><div class="audio-meta"><div class="audio-title">Resumo da edição em áudio</div>'
     +'<div class="audio-status">O áudio desta edição ainda não foi publicado.</div></div></div>';
@@ -801,6 +836,7 @@ function audioHtml(ed){
     +(ed.audio_script?'<details class="roteiro"><summary>Ler o roteiro do áudio</summary>'+paras(ed.audio_script)+'</details>':'');
 }
 function histAudioHtml(ed){
+  if(chapterAudios(ed).length)return '';
   var url=safeUrl(ed.audio_url);
   if(!url)return '';
   return '<div class="hist-audio"><p><strong>Áudio da edição de '+br(ed.date)+'</strong></p>'
